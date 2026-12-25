@@ -1,0 +1,11 @@
+<div class="d-flex align-items-center justify-content-between mb-3 px-1">
+    <h2 class="h6 fw-bold mb-0 d-flex align-items-center gap-1">
+        <span class="material-symbols-rounded text-primary fs-5">groups</span>
+        Thành viên Minh Thành Cube
+    </h2>
+    <span id="members-total-count" class="badge bg-primary-subtle text-primary rounded-pill px-3 py-2">0 thành viên</span>
+</div>
+<div id="members-directory-list" class="vstack gap-2"></div>
+<script>
+    if (typeof renderMembersDirectory === 'function') renderMembersDirectory();
+</script>

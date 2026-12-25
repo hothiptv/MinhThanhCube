@@ -1,0 +1,105 @@
+<!-- Sub-tab Navigation -->
+<div class="mtc-subtabs">
+    <button type="button" class="mtc-subtab-btn active" data-admin-tab="settings" onclick="switchAdminSubTab('settings')">
+        <span class="material-symbols-rounded fs-6">tune</span>
+        <span>Cài đặt</span>
+    </button>
+    <button type="button" class="mtc-subtab-btn" data-admin-tab="match" onclick="switchAdminSubTab('match')">
+        <span class="material-symbols-rounded fs-6">emoji_events</span>
+        <span>Giải đấu</span>
+    </button>
+    <button type="button" class="mtc-subtab-btn" data-admin-tab="member" onclick="switchAdminSubTab('member')">
+        <span class="material-symbols-rounded fs-6">groups</span>
+        <span>Thành viên</span>
+    </button>
+</div>
+
+<!-- Sub-tab 1: Cài đặt Web (Mô tả, Tin, Link ảnh) -->
+<div id="admin-pane-settings" class="mtc-subpane active">
+    <div class="mtc-card p-3">
+        <h3 class="h6 fw-bold mb-3 d-flex align-items-center gap-1">
+            <span class="material-symbols-rounded text-primary fs-5">settings</span>
+            Chỉnh sửa thông tin trang web
+        </h3>
+        <form id="admin-settings-form" class="vstack gap-3">
+            <div class="d-flex align-items-center gap-3">
+                <div class="settings-logo-preview">
+                    <img id="set-logo-preview" data-mtc-logo src="https://raw.githubusercontent.com/hothiptv/Ancall/refs/heads/main/img/The%CC%82m%20tie%CC%82u%20%C4%91e%CC%82%CC%80.png" alt="Logo preview">
+                </div>
+                <div class="flex-grow-1">
+                    <label class="form-label small fw-semibold text-secondary mb-1">Link ảnh Logo</label>
+                    <input type="url" id="set-logo-url" class="form-control mtc-input" placeholder="https://...">
+                </div>
+            </div>
+            <div>
+                <label class="form-label small fw-semibold text-secondary mb-1">Mô tả trang web</label>
+                <textarea id="set-description" class="form-control mtc-input" rows="2" placeholder="Nhập mô tả ngắn cho giải đấu..."></textarea>
+            </div>
+            <div>
+                <label class="form-label small fw-semibold text-secondary mb-1">Tin tức / Thông báo bảng tin</label>
+                <textarea id="set-news" class="form-control mtc-input" rows="3" placeholder="Nhập nội dung tin nổi bật trên trang Home..."></textarea>
+            </div>
+            <button type="submit" class="btn btn-mtc-primary w-100">Lưu cài đặt</button>
+        </form>
+    </div>
+</div>
+
+<!-- Sub-tab 2: Tạo giải đấu -->
+<div id="admin-pane-match" class="mtc-subpane">
+    <div class="mtc-card p-3">
+        <h3 class="h6 fw-bold mb-3 d-flex align-items-center gap-1">
+            <span class="material-symbols-rounded text-warning fs-5">add_circle</span>
+            Tạo giải đấu mới
+        </h3>
+        <form id="create-tournament-form" class="vstack gap-2">
+            <input type="text" id="t-name" class="form-control mtc-input" placeholder="Tên giải đấu (VD: MTC 2026)" required>
+            <div class="row g-2">
+                <div class="col-6">
+                    <label class="form-label small text-secondary mb-1">Ngày bắt đầu</label>
+                    <input type="date" id="t-date" class="form-control mtc-input" required>
+                </div>
+                <div class="col-6">
+                    <label class="form-label small text-secondary mb-1">Ngày kết thúc</label>
+                    <input type="date" id="t-end-date" class="form-control mtc-input" required>
+                </div>
+            </div>
+            <input type="text" id="t-events" class="form-control mtc-input" value="3x3, 2x2" placeholder="Nội dung">
+            <input type="text" id="t-locations" class="form-control mtc-input" placeholder="Địa điểm bình chọn (cách nhau dấu phẩy)" required>
+            <button type="submit" class="btn btn-mtc-primary mt-2">Đăng giải đấu</button>
+        </form>
+    </div>
+</div>
+
+<!-- Sub-tab 3: Quản lý thành viên -->
+<div id="admin-pane-member" class="mtc-subpane">
+    <div class="mtc-card p-3">
+        <h3 class="h6 fw-bold mb-3 d-flex align-items-center gap-1">
+            <span class="material-symbols-rounded text-primary fs-5">manage_accounts</span>
+            Quản lý thành viên
+        </h3>
+        <form id="admin-member-form" class="vstack gap-2 mb-3 p-3 rounded-4 bg-light border">
+            <input type="hidden" id="am-id">
+            <div class="row g-2">
+                <div class="col-6"><input type="text" id="am-name" class="form-control mtc-input" placeholder="Họ và tên" required></div>
+                <div class="col-6"><input type="text" id="am-username" class="form-control mtc-input" placeholder="Tên người dùng" required></div>
+            </div>
+            <div class="row g-2">
+                <div class="col-6"><input type="text" id="am-password" class="form-control mtc-input" placeholder="Mật khẩu" required></div>
+                <div class="col-6">
+                    <select id="am-role" class="form-select mtc-input">
+                        <option value="member">Thành viên</option>
+                        <option value="admin">Admin</option>
+                    </select>
+                </div>
+            </div>
+            <div class="d-flex gap-2 mt-1">
+                <button type="submit" id="am-submit-btn" class="btn btn-mtc-primary flex-grow-1 py-2">Lưu thành viên</button>
+                <button type="button" id="am-cancel-btn" class="btn btn-light rounded-pill d-none" onclick="resetAdminMemberForm()">Hủy</button>
+            </div>
+        </form>
+        <div id="admin-members-list" class="vstack gap-2"></div>
+    </div>
+</div>
+<script>
+    if (typeof bindAdminEvents === 'function') bindAdminEvents();
+</script>

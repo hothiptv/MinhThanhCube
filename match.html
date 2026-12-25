@@ -1,0 +1,114 @@
+<div class="d-flex align-items-center justify-content-between mb-2 px-1">
+    <h2 class="h6 fw-bold mb-0 d-flex align-items-center gap-1">
+        <span class="material-symbols-rounded text-primary fs-5">emoji_events</span>
+        Giải đấu sắp diễn ra
+    </h2>
+</div>
+<div id="upcoming-matches-list" class="vstack gap-3 mb-4"></div>
+
+<div class="d-flex align-items-center justify-content-between mb-2 px-1">
+    <h2 class="h6 fw-bold mb-0 d-flex align-items-center gap-1">
+        <span class="material-symbols-rounded text-secondary fs-5">history</span>
+        Giải đấu đã kết thúc
+    </h2>
+</div>
+<div id="past-matches-list" class="vstack gap-2"></div>
+
+<!-- Modal Chỉnh sửa trận đấu -->
+<div class="modal fade" id="editMatchModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold">Chỉnh sửa trận đấu</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="edit-match-form" class="modal-body vstack gap-2">
+                <input type="hidden" id="em-id">
+                <input type="text" id="em-name" class="form-control mtc-input" placeholder="Tên giải đấu" required>
+                <div class="row g-2">
+                    <div class="col-6">
+                        <label class="form-label small text-secondary mb-1">Ngày bắt đầu</label>
+                        <input type="date" id="em-date" class="form-control mtc-input" required>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small text-secondary mb-1">Ngày kết thúc</label>
+                        <input type="date" id="em-end-date" class="form-control mtc-input" required>
+                    </div>
+                </div>
+                <input type="text" id="em-events" class="form-control mtc-input" placeholder="Nội dung (VD: 3x3, 2x2)">
+                <select id="em-status" class="form-select mtc-input">
+                    <option value="upcoming">Sắp diễn ra</option>
+                    <option value="completed">Đã kết thúc</option>
+                </select>
+                <button type="submit" class="btn btn-mtc-primary mt-2">Lưu thay đổi</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Xem / Nhập kết quả trận đấu -->
+<div class="modal fade" id="matchResultModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content rounded-4 border-0">
+            <div class="modal-header border-0 pb-0">
+                <div>
+                    <h5 id="rm-title" class="modal-title fw-bold">Kết quả trận đấu</h5>
+                    <div id="rm-subtitle" class="small text-secondary"></div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <!-- Round Tabs -->
+                <div id="rm-round-tabs" class="mtc-subtabs mb-3"></div>
+                <div id="rm-ranking-list" class="vstack gap-2 mb-3"></div>
+
+                <!-- Admin / Trọng tài nhập solver theo từng Round -->
+                <div id="rm-editor-panel" class="d-none border-top pt-3">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <div class="fw-bold small text-primary">Nhập thành tích Solver theo Round</div>
+                        <button type="button" class="btn btn-sm btn-outline-primary rounded-pill" onclick="addRoundToCurrentMatch()">+ Thêm Round</button>
+                    </div>
+                    <div id="rm-editor-members" class="vstack gap-2 mb-3"></div>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-light rounded-pill flex-grow-1 fw-semibold" onclick="saveCurrentRound(false)">Lưu tạm</button>
+                        <button type="button" class="btn btn-mtc-primary flex-grow-1" onclick="saveCurrentRound(true)">Hiện kết quả Round</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Danh sách Thành viên & Trọng tài trận đấu -->
+<div class="modal fade" id="matchMembersModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content rounded-4 border-0">
+            <div class="modal-header border-0 pb-0">
+                <div>
+                    <h5 id="mm-title" class="modal-title fw-bold">Thành viên trận đấu</h5>
+                    <div id="mm-subtitle" class="small text-secondary"></div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body vstack gap-3">
+                <div>
+                    <div class="fw-bold small text-warning mb-2 d-flex align-items-center gap-1">
+                        <span class="material-symbols-rounded fs-6">sports</span>
+                        Trọng tài (<span id="mm-ref-count">0</span>)
+                    </div>
+                    <div id="mm-referees-list" class="vstack gap-2"></div>
+                </div>
+                <div class="border-top pt-3">
+                    <div class="fw-bold small text-primary mb-2 d-flex align-items-center gap-1">
+                        <span class="material-symbols-rounded fs-6">groups</span>
+                        Người tham gia (<span id="mm-part-count">0</span>)
+                    </div>
+                    <div id="mm-participants-list" class="vstack gap-2"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+    if (typeof renderMatches === 'function') renderMatches();
+</script>

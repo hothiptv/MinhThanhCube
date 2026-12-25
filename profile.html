@@ -1,0 +1,52 @@
+<div class="d-flex justify-content-between align-items-center mb-3 px-1">
+    <h2 class="h6 fw-bold mb-0">Hồ sơ của tôi</h2>
+    <button type="button" class="btn btn-light btn-sm rounded-pill px-3 d-flex align-items-center gap-1 fw-semibold" onclick="switchHomeTab('setting')">
+        <span class="material-symbols-rounded fs-6">settings</span>
+        <span>Cài đặt</span>
+    </button>
+</div>
+
+<div class="mtc-card p-3 mb-3">
+    <h3 class="h6 fw-bold mb-3 d-flex align-items-center gap-1">
+        <span class="material-symbols-rounded text-primary fs-5">bar_chart</span>
+        Thông số thi đấu MTC
+    </h3>
+    <div class="row g-2">
+        <div class="col-6">
+            <div class="stat-pill">
+                <div id="stat-points" class="fs-4 fw-bold text-primary">0</div>
+                <div class="small text-secondary">Điểm MTC</div>
+            </div>
+        </div>
+        <div class="col-6">
+            <div class="stat-pill">
+                <div id="stat-completed" class="fs-4 fw-bold text-dark">0</div>
+                <div class="small text-secondary">Trận đã kết thúc</div>
+            </div>
+        </div>
+        <div class="col-6">
+            <div class="stat-pill">
+                <div id="stat-wins" class="fs-4 fw-bold text-success">0</div>
+                <div class="small text-secondary">Lần thắng trận</div>
+            </div>
+        </div>
+        <div class="col-6">
+            <div class="stat-pill">
+                <div id="stat-losses" class="fs-4 fw-bold text-danger">0</div>
+                <div class="small text-secondary">Lần thua trận</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="mtc-card p-3 mb-3">
+    <h3 class="h6 fw-bold mb-2 d-flex align-items-center gap-1">
+        <span class="material-symbols-rounded text-primary fs-5">badge</span>
+        Giới thiệu & Liên kết MXH
+    </h3>
+    <p id="profile-bio-view" class="small text-secondary mb-2">Chưa có mô tả.</p>
+    <div id="profile-socials-view" class="d-flex flex-wrap gap-2"></div>
+</div>
+<script>
+    if (typeof renderHome === 'function') renderHome();
+</script>

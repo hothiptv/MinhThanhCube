@@ -1,0 +1,11 @@
+<div class="d-flex align-items-center justify-content-between mb-3 px-1">
+    <h2 class="h6 fw-bold mb-0">Thông báo hệ thống</h2>
+    <div class="d-flex gap-3">
+        <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none fw-semibold" onclick="markAllRead()">Đọc hết</button>
+        <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none text-danger fw-semibold" onclick="clearAllNotifications()">Xóa hết</button>
+    </div>
+</div>
+<div id="notifications-list" class="vstack gap-2"></div>
+<script>
+    if (typeof renderNotifications === 'function') renderNotifications();
+</script>
