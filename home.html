@@ -1,7 +1,7 @@
 <header class="mtc-header">
     <div class="container-fluid px-3 py-2 d-flex align-items-center justify-content-between" style="max-width:760px;">
         <div class="d-flex align-items-center gap-2">
-            <div class="header-logo" onclick="handleSecretLogoTap()" title="Minh Thành Cube">
+            <div id="header-logo-box" class="header-logo d-none" onclick="handleSecretLogoTap()" title="Minh Thành Cube">
                 <img data-mtc-logo src="https://raw.githubusercontent.com/hothiptv/Ancall/refs/heads/main/img/The%CC%82m%20tie%CC%82u%20%C4%91e%CC%82%CC%80.png" alt="Logo MTC">
             </div>
             <div>
@@ -14,7 +14,7 @@
                 <span class="material-symbols-rounded fs-5">notifications</span>
                 <span id="notif-dot" class="position-absolute top-0 end-0 translate-middle p-1 bg-danger border border-light rounded-circle d-none" style="margin-top:10px;margin-right:2px;"></span>
             </button>
-            <button type="button" class="btn btn-light rounded-circle d-flex align-items-center justify-content-center" style="width:40px;height:40px;" onclick="switchHomeTab('profile')" title="Hồ sơ">
+            <button type="button" id="header-profile-btn" class="btn btn-light rounded-circle p-0 overflow-hidden d-flex align-items-center justify-content-center fw-bold text-primary" style="width:40px;height:40px;border:1.5px solid var(--mtc-border);" onclick="switchHomeTab('profile')" title="Hồ sơ">
                 <span class="material-symbols-rounded fs-5">person</span>
             </button>
         </div>
@@ -22,20 +22,28 @@
 </header>
 
 <main class="mtc-main">
-    <!-- Thẻ hồ sơ ở trên -->
-    <section class="profile-banner mb-3">
-        <div class="d-flex align-items-center gap-3">
-            <div id="banner-avatar" class="avatar-circle overflow-hidden">M</div>
-            <div class="flex-grow-1 overflow-hidden">
-                <div id="banner-name" class="fw-bold fs-5 text-truncate">Thành viên MTC</div>
-                <div id="banner-username" class="small opacity-75 text-truncate">@mtc</div>
-            </div>
-            <span id="banner-badge" class="badge rounded-pill bg-light text-primary fw-semibold px-3 py-2">Solver</span>
-        </div>
-    </section>
-
-    <!-- Nội dung tab Home -->
     <section id="pane-home" class="mtc-tab-pane active">
+        <div class="profile-banner mb-3 text-center">
+            <div class="d-flex justify-content-end mb-1">
+                <span id="banner-badge" class="badge rounded-pill bg-light text-primary fw-semibold px-3 py-2">Solver</span>
+            </div>
+            <div class="brand-logo-box mx-auto mb-2" style="width:108px;height:108px;border-radius:28px;background:rgba(255,255,255,0.96);cursor:pointer;" onclick="handleSecretLogoTap()" title="Minh Thành Cube">
+                <img data-mtc-logo src="https://raw.githubusercontent.com/hothiptv/Ancall/refs/heads/main/img/The%CC%82m%20tie%CC%82u%20%C4%91e%CC%82%CC%80.png" alt="Logo Minh Thành Cube">
+            </div>
+            <div class="fw-extrabold fs-3 lh-sm">Minh Thành Cube</div>
+            <div class="small opacity-90">Cộng đồng &amp; Giải đấu Rubik MTC</div>
+            <div id="banner-name" class="small fw-semibold mt-1 opacity-75">Xin chào Solver</div>
+        </div>
+
+        <div class="mtc-card p-3 mb-3 border-primary-subtle" style="background:linear-gradient(135deg,#f0f7ff 0%,#ffffff 100%);">
+            <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
+                <span class="badge rounded-pill bg-primary text-white px-3 py-1">Sắp có một trận đấu mới</span>
+                <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none fw-semibold" onclick="switchHomeTab('match')">Xem tất cả</button>
+            </div>
+            <div id="home-upcoming-match-title" class="fw-bold fs-6 text-dark mt-1">Đang cập nhật lịch thi đấu...</div>
+            <div id="home-upcoming-match-meta" class="small text-secondary mt-1">Hãy theo dõi tab Trận đấu để đăng ký và bình chọn địa điểm.</div>
+        </div>
+
         <div class="mtc-card-flat p-3 mb-3 d-flex align-items-start gap-2">
             <span class="material-symbols-rounded text-primary mt-1">campaign</span>
             <div class="small">
@@ -44,29 +52,28 @@
                 <div id="home-site-description" class="text-muted mt-1" style="font-size:0.78rem;"></div>
             </div>
         </div>
+
         <div class="row g-2">
             <div class="col-6">
                 <button type="button" class="mtc-card-flat p-3 w-100 text-start border-0" onclick="switchHomeTab('match')">
                     <span class="material-symbols-rounded text-primary mb-1">emoji_events</span>
                     <div class="fw-bold small">Trận đấu</div>
-                    <div class="text-secondary" style="font-size:0.74rem;">Xem & tham gia giải</div>
+                    <div class="text-secondary" style="font-size:0.74rem;">Xem &amp; tham gia giải</div>
                 </button>
             </div>
             <div class="col-6">
                 <button type="button" class="mtc-card-flat p-3 w-100 text-start border-0" onclick="switchHomeTab('thanh')">
                     <span class="material-symbols-rounded text-success mb-1">groups</span>
                     <div class="fw-bold small">Thành viên</div>
-                    <div class="text-secondary" style="font-size:0.74rem;">Danh sách & BXH</div>
+                    <div class="text-secondary" style="font-size:0.74rem;">Danh sách &amp; BXH</div>
                 </button>
             </div>
         </div>
     </section>
 
-    <!-- Vùng nạp động các file tab -->
     <section id="tab-content" class="mtc-tab-pane"></section>
 </main>
 
-<!-- Bottom Navigation Bar (Rộng rãi: Home, Trận đấu, Thành viên) -->
 <nav class="mtc-bottom-nav">
     <div class="mtc-nav-inner">
         <button type="button" class="mtc-nav-btn active" data-home-tab="home" onclick="switchHomeTab('home')">

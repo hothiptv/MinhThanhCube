@@ -8,12 +8,12 @@
 
         <form id="register-form" class="vstack gap-3">
             <div>
-                <label class="form-label small fw-semibold text-secondary mb-1">Họ và tên</label>
-                <input type="text" id="reg-fullname" class="form-control mtc-input" placeholder="MTC" required>
+                <label class="form-label small fw-semibold text-secondary mb-1">Họ và tên (ít nhất 2 từ, chuẩn)</label>
+                <input type="text" id="reg-fullname" class="form-control mtc-input" placeholder="Ví dụ: Nguyễn Minh Thành" required>
             </div>
             <div>
-                <label class="form-label small fw-semibold text-secondary mb-1">Tên người dùng (không dấu, không cách)</label>
-                <input type="text" id="reg-username" class="form-control mtc-input" placeholder="MTC" required>
+                <label class="form-label small fw-semibold text-secondary mb-1">Tên người dùng (đúng 8 ký tự, không dấu)</label>
+                <input type="text" id="reg-username" class="form-control mtc-input" placeholder="Ví dụ: mtc_2026" minlength="8" maxlength="8" required>
             </div>
             <div>
                 <label class="form-label small fw-semibold text-secondary mb-1">Mật khẩu</label>

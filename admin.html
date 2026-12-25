@@ -63,7 +63,23 @@
                     <input type="date" id="t-end-date" class="form-control mtc-input" required>
                 </div>
             </div>
-            <input type="text" id="t-events" class="form-control mtc-input" value="3x3, 2x2" placeholder="Nội dung">
+            <div class="row g-2">
+                <div class="col-4">
+                    <label class="form-label small text-secondary mb-1">Nội dung</label>
+                    <select id="t-events" class="form-select mtc-input">
+                        <option value="3x3">3x3</option>
+                        <option value="2x2">2x2</option>
+                    </select>
+                </div>
+                <div class="col-4">
+                    <label class="form-label small text-secondary mb-1">Số round</label>
+                    <input type="number" id="t-rounds-count" class="form-control mtc-input" min="1" max="10" value="3" required>
+                </div>
+                <div class="col-4">
+                    <label class="form-label small text-secondary mb-1">Solver / round</label>
+                    <input type="number" id="t-solvers-count" class="form-control mtc-input" min="1" max="12" value="5" required>
+                </div>
+            </div>
             <input type="text" id="t-locations" class="form-control mtc-input" placeholder="Địa điểm bình chọn (cách nhau dấu phẩy)" required>
             <button type="submit" class="btn btn-mtc-primary mt-2">Đăng giải đấu</button>
         </form>
@@ -81,7 +97,7 @@
             <input type="hidden" id="am-id">
             <div class="row g-2">
                 <div class="col-6"><input type="text" id="am-name" class="form-control mtc-input" placeholder="Họ và tên" required></div>
-                <div class="col-6"><input type="text" id="am-username" class="form-control mtc-input" placeholder="Tên người dùng" required></div>
+                <div class="col-6"><input type="text" id="am-username" class="form-control mtc-input" placeholder="Tên người dùng (8 ký tự)" minlength="8" maxlength="8" required></div>
             </div>
             <div class="row g-2">
                 <div class="col-6"><input type="text" id="am-password" class="form-control mtc-input" placeholder="Mật khẩu" required></div>
@@ -91,6 +107,40 @@
                         <option value="admin">Admin</option>
                     </select>
                 </div>
+            </div>
+            <div class="row g-2">
+                <div class="col-6">
+                    <label class="form-label small text-secondary mb-1">Ngày tham gia</label>
+                    <input type="date" id="am-joined-at" class="form-control mtc-input">
+                </div>
+                <div class="col-6">
+                    <label class="form-label small text-secondary mb-1">Link ảnh đại diện</label>
+                    <input type="url" id="am-avatar-url" class="form-control mtc-input" placeholder="https://...">
+                </div>
+            </div>
+            <div class="row g-2">
+                <div class="col-3">
+                    <label class="form-label small text-secondary mb-1">Điểm MTC</label>
+                    <input type="number" id="am-points" class="form-control mtc-input" value="0">
+                </div>
+                <div class="col-3">
+                    <label class="form-label small text-secondary mb-1">Thắng</label>
+                    <input type="number" id="am-wins" class="form-control mtc-input" value="0">
+                </div>
+                <div class="col-3">
+                    <label class="form-label small text-secondary mb-1">Thua</label>
+                    <input type="number" id="am-losses" class="form-control mtc-input" value="0">
+                </div>
+                <div class="col-3">
+                    <label class="form-label small text-secondary mb-1">Solver KL (s)</label>
+                    <input type="number" step="0.01" id="am-best-solver" class="form-control mtc-input" placeholder="--">
+                </div>
+            </div>
+            <textarea id="am-bio" class="form-control mtc-input" rows="2" placeholder="Mô tả thành viên..."></textarea>
+            <div class="row g-2">
+                <div class="col-4"><input type="url" id="am-social-1" class="form-control mtc-input" placeholder="MXH 1"></div>
+                <div class="col-4"><input type="url" id="am-social-2" class="form-control mtc-input" placeholder="MXH 2"></div>
+                <div class="col-4"><input type="url" id="am-social-3" class="form-control mtc-input" placeholder="MXH 3"></div>
             </div>
             <div class="d-flex gap-2 mt-1">
                 <button type="submit" id="am-submit-btn" class="btn btn-mtc-primary flex-grow-1 py-2">Lưu thành viên</button>

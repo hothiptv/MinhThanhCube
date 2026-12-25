@@ -19,7 +19,6 @@ function showToast(message, isError = false) {
     toastTimer = setTimeout(() => toast.classList.remove('show'), 2500);
 }
 
-// Chạy các thẻ <script> bên trong HTML được fetch() động
 function executeEmbeddedScripts(container) {
     if (!container) return;
     container.querySelectorAll('script').forEach(oldScript => {
@@ -35,7 +34,6 @@ function executeEmbeddedScripts(container) {
     });
 }
 
-// Cơ chế ẩn: bấm 15 lần vào logo (không phản hồi trước lần thứ 15) để mở tab Admin
 function handleSecretLogoTap() {
     secretLogoTaps += 1;
     if (secretLogoTaps >= 15) {
@@ -65,6 +63,26 @@ async function navigate(page) {
     } catch (err) {
         container.innerHTML = `<div class="auth-wrapper"><div class="auth-card text-center"><h5 class="fw-bold text-danger">Lỗi tải trang</h5><p class="small text-secondary">${err.message}</p><button class="btn btn-mtc-primary" onclick="navigate('login.html')">Thử lại</button></div></div>`;
     }
+}
+
+function isValidFullName(name) {
+    const cleaned = String(name || '').trim().replace(/\s+/g, ' ');
+    const parts = cleaned.split(' ');
+    if (parts.length < 2) return false;
+    if (parts.some(p => p.length < 2)) return false;
+    if (/(.)\1{2,}/i.test(cleaned.replace(/\s+/g, ''))) return false;
+    return /^[\p{L}\s]+$/u.test(cleaned);
+}
+
+function formatSolverRecord(sec) {
+    if (sec === null || sec === undefined || Number.isNaN(Number(sec))) return '--';
+    const val = Number(sec);
+    if (val >= 60) {
+        const m = Math.floor(val / 60);
+        const r = (val - m * 60).toFixed(2).padStart(5, '0');
+        return `${m}:${r}`;
+    }
+    return val.toFixed(2) + 's';
 }
 
 // ==================== LOGIN & REGISTER ====================
@@ -107,14 +125,19 @@ function bindRegisterEvents() {
     form.dataset.bound = '1';
     form.addEventListener('submit', (e) => {
         e.preventDefault();
-        const fullname = document.getElementById('reg-fullname').value.trim();
+        const fullname = document.getElementById('reg-fullname').value.trim().replace(/\s+/g, ' ');
         const username = document.getElementById('reg-username').value.trim().toLowerCase();
         const password = document.getElementById('reg-password').value;
         const confirm = document.getElementById('reg-confirm').value;
         const errEl = document.getElementById('reg-error');
 
-        if (!/^[a-z0-9_]+$/.test(username)) {
-            errEl.textContent = 'Tên người dùng chỉ gồm chữ thường, số hoặc gạch dưới (không dấu, không cách).';
+        if (!isValidFullName(fullname)) {
+            errEl.textContent = 'Họ và tên không hợp lệ! Vui lòng nhập họ tên chuẩn (ít nhất 2 từ, không ghi 1 ký tự hay lặp chữ như vvvv).';
+            errEl.classList.remove('d-none');
+            return;
+        }
+        if (!/^[a-z0-9_]{8}$/.test(username)) {
+            errEl.textContent = 'Tên người dùng phải đúng 8 ký tự (chữ thường, số hoặc gạch dưới, không dấu, không cách).';
             errEl.classList.remove('d-none');
             return;
         }
@@ -129,7 +152,12 @@ function bindRegisterEvents() {
             return;
         }
         if (state.members.some(m => (m.username || '').toLowerCase() === username)) {
-            errEl.textContent = 'Tên người dùng đã tồn tại!';
+            errEl.textContent = 'Tên người dùng đã tồn tại, vui lòng chọn tên khác!';
+            errEl.classList.remove('d-none');
+            return;
+        }
+        if (state.members.some(m => (m.name || '').trim().toLowerCase() === fullname.toLowerCase())) {
+            errEl.textContent = 'Họ và tên này đã được đăng ký bởi thành viên khác!';
             errEl.classList.remove('d-none');
             return;
         }
@@ -140,9 +168,11 @@ function bindRegisterEvents() {
             username,
             password,
             role: 'member',
+            joinedAt: new Date().toISOString().slice(0, 10),
             points: 0,
             wins: 0,
             losses: 0,
+            bestSolver: null,
             bio: '',
             socials: ['', '', '']
         };
@@ -181,6 +211,11 @@ async function switchHomeTab(tabName) {
     document.querySelectorAll('.mtc-nav-btn').forEach(b => {
         b.classList.toggle('active', b.dataset.homeTab === tabName);
     });
+
+    const headerLogoBox = document.getElementById('header-logo-box');
+    if (headerLogoBox) {
+        headerLogoBox.classList.toggle('d-none', tabName === 'home');
+    }
 
     const homePane = document.getElementById('pane-home');
     const tabContent = document.getElementById('tab-content');
@@ -230,24 +265,41 @@ async function switchHomeTab(tabName) {
 function renderHome() {
     const u = state.currentUser;
     if (!u) return;
-    const isAdmin = u.role === 'admin';
+    const memberData = state.members.find(m => m.id === u.id) || u;
+    const isAdmin = memberData.role === 'admin';
+
+    const headerLogoBox = document.getElementById('header-logo-box');
+    if (headerLogoBox) {
+        headerLogoBox.classList.toggle('d-none', currentHomeTab === 'home');
+    }
 
     const headerRole = document.getElementById('header-role-text');
-    const bannerAvatar = document.getElementById('banner-avatar');
+    const headerProfileBtn = document.getElementById('header-profile-btn');
     const bannerName = document.getElementById('banner-name');
-    const bannerUsername = document.getElementById('banner-username');
     const bannerBadge = document.getElementById('banner-badge');
     if (headerRole) headerRole.textContent = isAdmin ? 'Quản trị viên' : 'Thành viên';
-    if (bannerAvatar) {
-        if (u.avatarUrl) {
-            bannerAvatar.innerHTML = `<img src="${u.avatarUrl}" class="avatar-img" onerror="this.parentElement.textContent='${u.name.charAt(0).toUpperCase()}'">`;
+    if (headerProfileBtn) {
+        if (memberData.avatarUrl) {
+            headerProfileBtn.innerHTML = `<img src="${memberData.avatarUrl}" class="avatar-img" onerror="this.parentElement.textContent='${(memberData.name || 'M').charAt(0).toUpperCase()}'">`;
         } else {
-            bannerAvatar.textContent = u.name.charAt(0).toUpperCase();
+            headerProfileBtn.textContent = (memberData.name || 'M').charAt(0).toUpperCase();
         }
     }
-    if (bannerName) bannerName.textContent = u.name;
-    if (bannerUsername) bannerUsername.textContent = '@' + u.username;
+    if (bannerName) bannerName.textContent = `Xin chào ${memberData.name} (@${memberData.username})`;
     if (bannerBadge) bannerBadge.textContent = isAdmin ? 'Admin' : 'Solver';
+
+    const upcomingMatch = state.tournaments.find(t => t.status !== 'completed');
+    const upTitle = document.getElementById('home-upcoming-match-title');
+    const upMeta = document.getElementById('home-upcoming-match-meta');
+    if (upTitle && upMeta) {
+        if (upcomingMatch) {
+            upTitle.textContent = upcomingMatch.name;
+            upMeta.textContent = `${upcomingMatch.date} → ${upcomingMatch.endDate || upcomingMatch.date} • ${upcomingMatch.events || '3x3'} • ${(upcomingMatch.participants || []).length} người tham gia`;
+        } else {
+            upTitle.textContent = 'Hiện chưa có trận đấu mới';
+            upMeta.textContent = 'Hãy chờ Admin mở giải đấu tiếp theo trên hệ thống MTC.';
+        }
+    }
 
     const adminTab = document.getElementById('nav-admin-tab');
     if (adminTab) adminTab.classList.toggle('d-none', !isAdmin);
@@ -257,27 +309,39 @@ function renderHome() {
     if (quickAnn) quickAnn.textContent = (state.settings && state.settings.news) || '';
     if (quickDesc) quickDesc.textContent = (state.settings && state.settings.description) || '';
 
+    const notifEnabled = memberData.notifEnabled !== false;
     const dot = document.getElementById('notif-dot');
-    if (dot) dot.classList.toggle('d-none', !state.notifications.some(n => !n.read));
+    if (dot) dot.classList.toggle('d-none', !notifEnabled || !state.notifications.some(n => !n.read));
 
-    const memberData = state.members.find(m => m.id === u.id) || u;
+    const pAvatar = document.getElementById('profile-avatar');
+    const pName = document.getElementById('profile-name');
+    const pUser = document.getElementById('profile-username');
+    const pJoined = document.getElementById('profile-joined-at');
+    const pBadge = document.getElementById('profile-role-badge');
+    if (pAvatar) {
+        if (memberData.avatarUrl) {
+            pAvatar.innerHTML = `<img src="${memberData.avatarUrl}" class="avatar-img" onerror="this.parentElement.textContent='${(memberData.name || 'M').charAt(0).toUpperCase()}'">`;
+        } else {
+            pAvatar.textContent = (memberData.name || 'M').charAt(0).toUpperCase();
+        }
+    }
+    if (pName) pName.textContent = memberData.name;
+    if (pUser) pUser.textContent = '@' + memberData.username;
+    if (pJoined) pJoined.textContent = memberData.joinedAt || '2026-01-01';
+    if (pBadge) pBadge.textContent = isAdmin ? 'Admin' : 'Solver';
+
     const completedCount = state.tournaments.filter(t => t.status === 'completed' && (t.participants || []).includes(u.id)).length;
     const statPoints = document.getElementById('stat-points');
+    const statSolver = document.getElementById('stat-solver');
     const statCompleted = document.getElementById('stat-completed');
     const statWins = document.getElementById('stat-wins');
     const statLosses = document.getElementById('stat-losses');
     if (statPoints) statPoints.textContent = memberData.points || 0;
+    if (statSolver) statSolver.textContent = formatSolverRecord(memberData.bestSolver);
     if (statCompleted) statCompleted.textContent = completedCount;
     if (statWins) statWins.textContent = memberData.wins || 0;
     if (statLosses) statLosses.textContent = memberData.losses || 0;
 
-    const bioInput = document.getElementById('profile-bio-input');
-    if (bioInput) {
-        bioInput.value = memberData.bio || '';
-        document.getElementById('profile-social-1').value = (memberData.socials && memberData.socials[0]) || '';
-        document.getElementById('profile-social-2').value = (memberData.socials && memberData.socials[1]) || '';
-        document.getElementById('profile-social-3').value = (memberData.socials && memberData.socials[2]) || '';
-    }
     const bioView = document.getElementById('profile-bio-view');
     const socialsView = document.getElementById('profile-socials-view');
     if (bioView) bioView.textContent = memberData.bio || 'Chưa có mô tả hồ sơ.';
@@ -294,36 +358,56 @@ function renderHome() {
     if (typeof renderAdminPanel === 'function') renderAdminPanel();
 }
 
-// ==================== PROFILE ====================
 function bindProfileFormEvents() {
-    const bioForm = document.getElementById('profile-bio-form');
-    if (bioForm && !bioForm.dataset.bound) {
-        bioForm.dataset.bound = '1';
-        bioForm.addEventListener('submit', (e) => {
-            e.preventDefault();
-            const u = state.currentUser;
-            if (!u) return;
-            const bio = document.getElementById('profile-bio-input').value.trim();
-            const socials = [
-                document.getElementById('profile-social-1').value.trim(),
-                document.getElementById('profile-social-2').value.trim(),
-                document.getElementById('profile-social-3').value.trim()
-            ];
-            const member = state.members.find(m => m.id === u.id);
-            if (member) {
-                member.bio = bio;
-                member.socials = socials;
-            }
-            u.bio = bio;
-            u.socials = socials;
-            saveSession(u);
-            saveToFirebase();
-            showToast('Đã lưu hồ sơ!');
-        });
+    renderHome();
+}
+
+function openMemberDetailModal(memberId) {
+    const m = state.members.find(x => x.id === memberId);
+    if (!m) return;
+    const modalEl = typeof getReadyModal === 'function' ? getReadyModal('memberDetailModal') : document.getElementById('memberDetailModal');
+    const bodyEl = document.getElementById('member-detail-body');
+    if (!modalEl || !bodyEl) return;
+
+    const isAdm = m.role === 'admin';
+    const viewerIsAdmin = state.currentUser && state.currentUser.role === 'admin';
+    const avatarHtml = m.avatarUrl
+        ? `<img src="${m.avatarUrl}" class="avatar-img" onerror="this.parentElement.textContent='${(m.name || 'M').charAt(0).toUpperCase()}'">`
+        : (m.name || 'M').charAt(0).toUpperCase();
+    const socials = (m.socials || []).filter(Boolean);
+
+    bodyEl.innerHTML = `
+        <div class="d-flex align-items-center gap-3 mb-3">
+            <div class="member-avatar-sm overflow-hidden" style="width:56px;height:56px;font-size:1.3rem;">${avatarHtml}</div>
+            <div class="flex-grow-1">
+                <div class="fw-bold fs-6">${m.name} ${isAdm ? '<span class="badge bg-warning text-dark rounded-pill ms-1">ADMIN</span>' : ''}</div>
+                <div class="small text-secondary">@${m.username}</div>
+                <div class="small text-muted">Ngày tham gia: <strong>${m.joinedAt || '2026-01-01'}</strong></div>
+            </div>
+            ${viewerIsAdmin ? `<button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3" onclick="quickEditMemberFromDirectory('${m.id}')">Chỉnh sửa</button>` : ''}
+        </div>
+        <div class="row g-2 mb-3">
+            <div class="col-6"><div class="stat-pill"><div class="fw-bold text-primary">${m.points || 0}</div><div class="small text-secondary">Điểm MTC</div></div></div>
+            <div class="col-6"><div class="stat-pill"><div class="fw-bold text-info">${formatSolverRecord(m.bestSolver)}</div><div class="small text-secondary">Solver KL</div></div></div>
+            <div class="col-6"><div class="stat-pill"><div class="fw-bold text-success">${m.wins || 0}</div><div class="small text-secondary">Thắng</div></div></div>
+            <div class="col-6"><div class="stat-pill"><div class="fw-bold text-danger">${m.losses || 0}</div><div class="small text-secondary">Thua</div></div></div>
+        </div>
+        <div class="small text-secondary mb-2">${m.bio || 'Chưa có mô tả.'}</div>
+        ${socials.length ? `<div class="d-flex flex-wrap gap-1">${socials.map((url, idx) => `<a href="${url}" target="_blank" rel="noopener" class="member-social-chip"><span class="material-symbols-rounded" style="font-size:0.9rem;">link</span>MXH ${idx + 1}</a>`).join('')}</div>` : ''}
+    `;
+    bootstrap.Modal.getOrCreateInstance(modalEl).show();
+}
+
+async function quickEditMemberFromDirectory(memberId) {
+    const modalEl = document.getElementById('memberDetailModal');
+    if (modalEl) bootstrap.Modal.getInstance(modalEl)?.hide();
+    currentAdminSubTab = 'member';
+    await switchHomeTab('admin');
+    if (typeof editAdminMember === 'function') {
+        editAdminMember(memberId);
     }
 }
 
-// ==================== MEMBERS DIRECTORY (thanh.html) ====================
 function renderMembersDirectory() {
     const list = document.getElementById('members-directory-list');
     const countEl = document.getElementById('members-total-count');
@@ -333,35 +417,23 @@ function renderMembersDirectory() {
     const sorted = [...state.members].sort((a, b) => (b.points || 0) - (a.points || 0));
 
     list.innerHTML = sorted.map(m => {
-        const socials = (m.socials || []).filter(Boolean);
-        const socialHtml = socials.length
-            ? `<div class="d-flex flex-wrap gap-1 mt-2">${socials.map((url, idx) => `<a href="${url}" target="_blank" rel="noopener" class="member-social-chip"><span class="material-symbols-rounded" style="font-size:0.9rem;">link</span>MXH ${idx + 1}</a>`).join('')}</div>`
-            : '';
         const avatarHtml = m.avatarUrl
             ? `<img src="${m.avatarUrl}" class="avatar-img" onerror="this.parentElement.textContent='${(m.name || 'M').charAt(0).toUpperCase()}'">`
             : (m.name || 'M').charAt(0).toUpperCase();
         const isAdm = m.role === 'admin';
         const cardInner = `
-            <div class="d-flex align-items-center gap-3">
-                <div class="member-avatar-sm overflow-hidden">${avatarHtml}</div>
-                <div class="flex-grow-1 overflow-hidden">
-                    <div class="d-flex align-items-center gap-2">
-                        <span class="fw-bold text-truncate">${m.name}</span>
-                        ${isAdm ? '<span class="badge bg-warning text-dark rounded-pill" style="font-size:0.65rem;">ADMIN</span>' : ''}
+            <div class="d-flex align-items-center justify-content-between gap-3">
+                <div class="d-flex align-items-center gap-3 overflow-hidden">
+                    <div class="member-avatar-sm overflow-hidden">${avatarHtml}</div>
+                    <div class="overflow-hidden">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="fw-bold text-truncate">${m.name}</span>
+                            ${isAdm ? '<span class="badge bg-warning text-dark rounded-pill" style="font-size:0.65rem;">ADMIN</span>' : ''}
+                        </div>
                     </div>
-                    <div class="small text-secondary text-truncate">@${m.username}</div>
                 </div>
-                <div class="text-end">
-                    <div class="fw-bold text-primary">${m.points || 0}</div>
-                    <div class="text-secondary" style="font-size:0.7rem;">Điểm MTC</div>
-                </div>
+                <button type="button" class="btn btn-sm btn-light rounded-pill px-3 fw-semibold flex-shrink-0" onclick="openMemberDetailModal('${m.id}')">Xem hồ sơ</button>
             </div>
-            ${m.bio ? `<p class="small text-secondary mb-0 mt-2">${m.bio}</p>` : ''}
-            <div class="d-flex gap-3 mt-2 pt-2 border-top small text-secondary">
-                <span>Thắng: <strong class="text-success">${m.wins || 0}</strong></span>
-                <span>Thua: <strong class="text-danger">${m.losses || 0}</strong></span>
-            </div>
-            ${socialHtml}
         `;
         return isAdm
             ? `<div class="admin-rainbow-card"><div class="member-card-inner">${cardInner}</div></div>`
@@ -369,13 +441,15 @@ function renderMembersDirectory() {
     }).join('');
 }
 
-// ==================== NOTIFICATIONS (notify.html) ====================
 function renderNotifications() {
     const list = document.getElementById('notifications-list');
     const dot = document.getElementById('notif-dot');
     if (!list) return;
+    const u = state.currentUser;
+    const member = u ? (state.members.find(m => m.id === u.id) || u) : null;
+    const notifEnabled = member ? member.notifEnabled !== false : true;
     const unread = state.notifications.some(n => !n.read);
-    if (dot) dot.classList.toggle('d-none', !unread);
+    if (dot) dot.classList.toggle('d-none', !notifEnabled || !unread);
 
     list.innerHTML = state.notifications.length === 0
         ? `<div class="mtc-card-flat p-4 text-center text-secondary small">Không có thông báo nào.</div>`
@@ -412,7 +486,6 @@ function clearAllNotifications() {
     showToast('Đã xóa hết thông báo');
 }
 
-// ==================== BOOTSTRAP APP ====================
 window.addEventListener('DOMContentLoaded', () => {
     startFirebaseSync();
     if (state.currentUser) {

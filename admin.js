@@ -13,7 +13,7 @@ function switchAdminSubTab(tab) {
 }
 
 function bindAdminEvents() {
-    // 1. Site Settings Form (Mô tả, Tin, Link ảnh logo)
+    // 1. Site Settings Form
     const sForm = document.getElementById('admin-settings-form');
     if (sForm && !sForm.dataset.bound) {
         sForm.dataset.bound = '1';
@@ -44,8 +44,17 @@ function bindAdminEvents() {
                 showToast('Ngày kết thúc không được nhỏ hơn ngày bắt đầu!', true);
                 return;
             }
-            const events = document.getElementById('t-events').value.trim() || '3x3, 2x2';
+            const events = document.getElementById('t-events').value || '3x3';
+            const roundsCount = Math.max(1, Math.min(10, parseInt(document.getElementById('t-rounds-count').value, 10) || 3));
+            const solversCount = Math.max(1, Math.min(12, parseInt(document.getElementById('t-solvers-count').value, 10) || 5));
             const locs = document.getElementById('t-locations').value.split(',').map(s => s.trim()).filter(Boolean);
+
+            const rounds = Array.from({ length: roundsCount }, (_, idx) => ({
+                name: `Round ${idx + 1}`,
+                solversCount,
+                published: false,
+                entries: {}
+            }));
 
             state.tournaments.unshift({
                 id: 't-' + Date.now(),
@@ -53,6 +62,9 @@ function bindAdminEvents() {
                 date,
                 endDate,
                 events,
+                roundsCount,
+                solversCount,
+                rounds,
                 status: 'upcoming',
                 participants: [],
                 referees: [],
@@ -64,12 +76,14 @@ function bindAdminEvents() {
             });
             state.notifications.unshift({
                 id: 'n-' + Date.now(),
-                text: `Giải đấu mới "${name}" (${date} → ${endDate}) đã mở đăng ký!`,
+                text: `Giải đấu mới "${name}" (${events}, ${roundsCount} round, ${solversCount} solver/round) đã mở đăng ký!`,
                 time: 'Vừa xong',
                 read: false
             });
             tForm.reset();
-            document.getElementById('t-events').value = '3x3, 2x2';
+            document.getElementById('t-events').value = '3x3';
+            document.getElementById('t-rounds-count').value = '3';
+            document.getElementById('t-solvers-count').value = '5';
             saveToFirebase();
             switchHomeTab('match');
             showToast('Đã đăng giải đấu mới!');
@@ -83,13 +97,30 @@ function bindAdminEvents() {
         amForm.addEventListener('submit', (e) => {
             e.preventDefault();
             const editId = document.getElementById('am-id').value;
-            const name = document.getElementById('am-name').value.trim();
+            const name = document.getElementById('am-name').value.trim().replace(/\s+/g, ' ');
             const username = document.getElementById('am-username').value.trim().toLowerCase();
             const password = document.getElementById('am-password').value;
             const role = document.getElementById('am-role').value;
+            const joinedAt = document.getElementById('am-joined-at').value || new Date().toISOString().slice(0, 10);
+            const avatarUrl = document.getElementById('am-avatar-url').value.trim();
+            const points = parseInt(document.getElementById('am-points').value, 10) || 0;
+            const wins = parseInt(document.getElementById('am-wins').value, 10) || 0;
+            const losses = parseInt(document.getElementById('am-losses').value, 10) || 0;
+            const bestSolverRaw = document.getElementById('am-best-solver').value.trim();
+            const bestSolver = bestSolverRaw === '' ? null : parseFloat(bestSolverRaw);
+            const bio = document.getElementById('am-bio').value.trim();
+            const socials = [
+                document.getElementById('am-social-1').value.trim(),
+                document.getElementById('am-social-2').value.trim(),
+                document.getElementById('am-social-3').value.trim()
+            ];
 
-            if (!/^[a-z0-9_]+$/.test(username)) {
-                showToast('Tên người dùng không dấu, không cách!', true);
+            if (typeof isValidFullName === 'function' && !isValidFullName(name)) {
+                showToast('Họ và tên phải chuẩn (ít nhất 2 từ, không lặp chữ)!', true);
+                return;
+            }
+            if (!/^[a-z0-9_]{8}$/.test(username)) {
+                showToast('Tên người dùng phải đúng 8 ký tự không dấu!', true);
                 return;
             }
             if (state.members.some(m => (m.username || '').toLowerCase() === username && m.id !== editId)) {
@@ -103,6 +134,14 @@ function bindAdminEvents() {
                     m.username = username;
                     m.password = password;
                     m.role = role;
+                    m.joinedAt = joinedAt;
+                    m.avatarUrl = avatarUrl;
+                    m.points = points;
+                    m.wins = wins;
+                    m.losses = losses;
+                    m.bestSolver = Number.isNaN(bestSolver) ? null : bestSolver;
+                    m.bio = bio;
+                    m.socials = socials;
                 }
                 showToast('Đã cập nhật thành viên!');
             } else {
@@ -112,16 +151,20 @@ function bindAdminEvents() {
                     username,
                     password,
                     role,
-                    points: 0,
-                    wins: 0,
-                    losses: 0,
-                    bio: '',
-                    socials: ['', '', '']
+                    joinedAt,
+                    avatarUrl,
+                    points,
+                    wins,
+                    losses,
+                    bestSolver: Number.isNaN(bestSolver) ? null : bestSolver,
+                    bio,
+                    socials
                 });
                 showToast('Đã thêm thành viên!');
             }
             resetAdminMemberForm();
             saveToFirebase();
+            renderHome();
             renderAdminPanel();
         });
     }
@@ -163,6 +206,16 @@ function editAdminMember(id) {
     document.getElementById('am-username').value = m.username;
     document.getElementById('am-password').value = m.password;
     document.getElementById('am-role').value = m.role;
+    document.getElementById('am-joined-at').value = m.joinedAt || '2026-01-01';
+    document.getElementById('am-avatar-url').value = m.avatarUrl || '';
+    document.getElementById('am-points').value = m.points || 0;
+    document.getElementById('am-wins').value = m.wins || 0;
+    document.getElementById('am-losses').value = m.losses || 0;
+    document.getElementById('am-best-solver').value = (m.bestSolver === null || m.bestSolver === undefined) ? '' : m.bestSolver;
+    document.getElementById('am-bio').value = m.bio || '';
+    document.getElementById('am-social-1').value = (m.socials && m.socials[0]) || '';
+    document.getElementById('am-social-2').value = (m.socials && m.socials[1]) || '';
+    document.getElementById('am-social-3').value = (m.socials && m.socials[2]) || '';
     document.getElementById('am-submit-btn').textContent = 'Cập nhật';
     document.getElementById('am-cancel-btn').classList.remove('d-none');
 }
@@ -171,6 +224,9 @@ function resetAdminMemberForm() {
     const form = document.getElementById('admin-member-form');
     if (form) form.reset();
     document.getElementById('am-id').value = '';
+    document.getElementById('am-points').value = '0';
+    document.getElementById('am-wins').value = '0';
+    document.getElementById('am-losses').value = '0';
     document.getElementById('am-submit-btn').textContent = 'Lưu thành viên';
     document.getElementById('am-cancel-btn').classList.add('d-none');
 }

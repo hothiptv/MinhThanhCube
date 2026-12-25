@@ -1,4 +1,3 @@
-// ==================== SETTING.JS (HỒ SƠ, THÔNG BÁO & BÁO CÁO) ====================
 function bindSettingEvents() {
     const u = state.currentUser;
     if (!u) return;
@@ -35,7 +34,7 @@ function bindSettingEvents() {
         form.dataset.bound = '1';
         form.addEventListener('submit', (e) => {
             e.preventDefault();
-            const newName = document.getElementById('set-display-name').value.trim();
+            const newName = document.getElementById('set-display-name').value.trim().replace(/\s+/g, ' ');
             const newAvatar = document.getElementById('set-avatar-url').value.trim();
             const newBio = document.getElementById('set-bio').value.trim();
             const socials = [
@@ -43,6 +42,15 @@ function bindSettingEvents() {
                 document.getElementById('set-social-2').value.trim(),
                 document.getElementById('set-social-3').value.trim()
             ];
+
+            if (typeof isValidFullName === 'function' && !isValidFullName(newName)) {
+                showToast('Tên hiển thị phải chuẩn (ít nhất 2 từ, không lặp chữ)!', true);
+                return;
+            }
+            if (state.members.some(m => m.id !== u.id && (m.name || '').trim().toLowerCase() === newName.toLowerCase())) {
+                showToast('Tên hiển thị này đã trùng với thành viên khác!', true);
+                return;
+            }
 
             const target = state.members.find(m => m.id === u.id);
             if (target) {

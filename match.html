@@ -35,7 +35,23 @@
                         <input type="date" id="em-end-date" class="form-control mtc-input" required>
                     </div>
                 </div>
-                <input type="text" id="em-events" class="form-control mtc-input" placeholder="Nội dung (VD: 3x3, 2x2)">
+                <div class="row g-2">
+                    <div class="col-4">
+                        <label class="form-label small text-secondary mb-1">Nội dung</label>
+                        <select id="em-events" class="form-select mtc-input">
+                            <option value="3x3">3x3</option>
+                            <option value="2x2">2x2</option>
+                        </select>
+                    </div>
+                    <div class="col-4">
+                        <label class="form-label small text-secondary mb-1">Số round</label>
+                        <input type="number" id="em-rounds-count" class="form-control mtc-input" min="1" max="10" required>
+                    </div>
+                    <div class="col-4">
+                        <label class="form-label small text-secondary mb-1">Solver / round</label>
+                        <input type="number" id="em-solvers-count" class="form-control mtc-input" min="1" max="12" required>
+                    </div>
+                </div>
                 <select id="em-status" class="form-select mtc-input">
                     <option value="upcoming">Sắp diễn ra</option>
                     <option value="completed">Đã kết thúc</option>
@@ -58,11 +74,9 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
-                <!-- Round Tabs -->
                 <div id="rm-round-tabs" class="mtc-subtabs mb-3"></div>
                 <div id="rm-ranking-list" class="vstack gap-2 mb-3"></div>
 
-                <!-- Admin / Trọng tài nhập solver theo từng Round -->
                 <div id="rm-editor-panel" class="d-none border-top pt-3">
                     <div class="d-flex justify-content-between align-items-center mb-2">
                         <div class="fw-bold small text-primary">Nhập thành tích Solver theo Round</div>

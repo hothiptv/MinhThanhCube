@@ -4,7 +4,6 @@ let activeRoundIndex = 0;
 let activeResultEditMode = false;
 let expandedSolverMemberId = null;
 
-// Đưa modal ra ngoài <body> để không bị lớp nền đen (modal-backdrop) đè lên
 function getReadyModal(modalId) {
     const existingInBody = document.querySelectorAll(`body > #${modalId}`);
     const modalEl = document.getElementById(modalId);
@@ -84,13 +83,32 @@ function computeMemberStats(solvers) {
     return { avg, best, validCount: secs.length };
 }
 
+function syncMemberBestSolver(memberId, bestSec) {
+    if (bestSec === null || bestSec === undefined || Number.isNaN(Number(bestSec))) return;
+    const mem = state.members.find(m => m.id === memberId);
+    if (!mem) return;
+    const currentBest = (mem.bestSolver === null || mem.bestSolver === undefined || Number.isNaN(Number(mem.bestSolver)))
+        ? Infinity
+        : Number(mem.bestSolver);
+    if (Number(bestSec) < currentBest) {
+        mem.bestSolver = Number(bestSec);
+    }
+}
+
 function ensureRoundsStructure(t) {
+    const roundsCount = Math.max(1, parseInt(t.roundsCount, 10) || (Array.isArray(t.rounds) && t.rounds.length) || 3);
+    const solversCount = Math.max(1, parseInt(t.solversCount, 10) || 5);
     if (!Array.isArray(t.rounds) || t.rounds.length === 0) {
-        t.rounds = [
-            { name: 'Round 1', published: false, entries: {} },
-            { name: 'Round 2', published: false, entries: {} },
-            { name: 'Round 3', published: false, entries: {} }
-        ];
+        t.rounds = Array.from({ length: roundsCount }, (_, idx) => ({
+            name: `Round ${idx + 1}`,
+            solversCount,
+            published: false,
+            entries: {}
+        }));
+    } else {
+        t.rounds.forEach(r => {
+            if (!r.solversCount) r.solversCount = solversCount;
+        });
     }
 }
 
@@ -107,7 +125,7 @@ function openResultModal(id, allowEdit = false) {
     expandedSolverMemberId = null;
 
     document.getElementById('rm-title').textContent = t.name;
-    document.getElementById('rm-subtitle').textContent = `${t.date} → ${t.endDate || t.date} • ${t.events}`;
+    document.getElementById('rm-subtitle').textContent = `${t.date} → ${t.endDate || t.date} • ${t.events || '3x3'} • ${t.rounds.length} round`;
     renderResultModalContent();
     bootstrap.Modal.getOrCreateInstance(modalEl).show();
 }
@@ -122,7 +140,9 @@ function addRoundToCurrentMatch() {
     const t = state.tournaments.find(x => x.id === activeResultMatchId);
     if (!t || !canManageTournament(t)) return;
     ensureRoundsStructure(t);
-    t.rounds.push({ name: `Round ${t.rounds.length + 1}`, published: false, entries: {} });
+    const solversCount = Math.max(1, parseInt(t.solversCount, 10) || 5);
+    t.rounds.push({ name: `Round ${t.rounds.length + 1}`, solversCount, published: false, entries: {} });
+    t.roundsCount = t.rounds.length;
     activeRoundIndex = t.rounds.length - 1;
     saveToFirebase();
     renderResultModalContent();
@@ -155,6 +175,9 @@ function saveCurrentRound(publish = false) {
         });
         const stats = computeMemberStats(solvers);
         round.entries[mid] = { memberId: mid, name: mname, solvers, avg: stats.avg, best: stats.best };
+        if (stats.best !== null) {
+            syncMemberBestSolver(mid, stats.best);
+        }
     });
 
     if (hasInvalidSec) {
@@ -176,6 +199,9 @@ function saveCurrentRound(publish = false) {
             mem.points = (mem.points || 0) + pts;
             if (idx < 3) mem.wins = (mem.wins || 0) + 1;
             else mem.losses = (mem.losses || 0) + 1;
+            if (entry.best !== null) {
+                syncMemberBestSolver(mem.id, entry.best);
+            }
         });
 
         state.notifications.unshift({
@@ -187,6 +213,7 @@ function saveCurrentRound(publish = false) {
     }
 
     saveToFirebase();
+    renderHome();
     renderMatches();
     renderResultModalContent();
     showToast(publish ? `Đã công bố kết quả ${round.name}!` : `Đã lưu tạm ${round.name}`);
@@ -205,6 +232,7 @@ function renderResultModalContent() {
     `).join('');
 
     const round = t.rounds[activeRoundIndex];
+    const solversCount = Math.max(1, parseInt(round.solversCount || t.solversCount, 10) || 5);
     const entries = Object.values(round.entries || {}).filter(e => e.avg !== null).sort((a, b) => a.avg - b.avg);
     const rankEl = document.getElementById('rm-ranking-list');
 
@@ -223,7 +251,7 @@ function renderResultModalContent() {
                     <div class="d-flex justify-content-between align-items-center">
                         <div>
                             <div class="fw-bold small">${medal} • ${e.name}</div>
-                            <div style="font-size:0.72rem;" class="text-secondary">Thấp nhất (Best): <strong>${formatSeconds(e.best)}</strong></div>
+                            <div style="font-size:0.72rem;" class="text-secondary">Solver thấp nhất (Best): <strong>${formatSeconds(e.best)}</strong></div>
                         </div>
                         <div class="text-end">
                             <div class="fw-bold text-primary">${formatSeconds(e.avg)}</div>
@@ -232,9 +260,9 @@ function renderResultModalContent() {
                     </div>
                     ${isExpanded ? `
                         <div class="mt-2 pt-2 border-top border-dark-subtle small">
-                            <div class="fw-semibold mb-1">Chi tiết các lượt Solver:</div>
+                            <div class="fw-semibold mb-1">Chi tiết các lượt Solver (${solversCount} lượt):</div>
                             <div class="d-flex flex-wrap gap-1 mb-2">
-                                ${(e.solvers || []).map((sv, i) => `<span class="badge bg-white text-dark border">L${i + 1}: ${sv || '--'}</span>`).join('')}
+                                ${Array.from({ length: solversCount }, (_, i) => `<span class="badge bg-white text-dark border">L${i + 1}: ${(e.solvers && e.solvers[i]) || '--'}</span>`).join('')}
                             </div>
                             <button type="button" class="btn btn-sm btn-outline-danger rounded-pill py-0 px-2" onclick="event.stopPropagation(); openReportDialog('${t.name} - ${round.name} (${e.name})')">Báo cáo sai sót</button>
                         </div>
@@ -253,13 +281,16 @@ function renderResultModalContent() {
         const finalList = list.length ? list : state.members;
 
         editorMembers.innerHTML = finalList.map(m => {
-            const ex = (round.entries && round.entries[m.id]) || { solvers: ['', '', '', '', ''] };
-            const sv = ex.solvers || ['', '', '', '', ''];
+            const ex = (round.entries && round.entries[m.id]) || { solvers: [] };
+            const sv = ex.solvers || [];
             return `
                 <div class="solver-member-box p-2 rounded-3 border bg-light" data-mid="${m.id}" data-mname="${m.name}">
-                    <div class="fw-semibold small mb-1">${m.name} (@${m.username})</div>
+                    <div class="d-flex justify-content-between align-items-center small mb-1">
+                        <span class="fw-semibold">${m.name} (@${m.username})</span>
+                        <span class="text-info fw-semibold">Solver KL: ${formatSeconds(m.bestSolver)}</span>
+                    </div>
                     <div class="row g-1">
-                        ${[0, 1, 2, 3, 4].map(i => `
+                        ${Array.from({ length: solversCount }, (_, i) => `
                             <div class="col">
                                 <input type="text" class="form-control form-control-sm solver-inp text-center" placeholder="L${i + 1}" value="${sv[i] || ''}">
                             </div>
@@ -288,11 +319,14 @@ function openEditMatchModal(id) {
     const modalEl = getReadyModal('editMatchModal');
     if (!modalEl) return;
 
+    ensureRoundsStructure(t);
     document.getElementById('em-id').value = t.id;
     document.getElementById('em-name').value = t.name || '';
     document.getElementById('em-date').value = t.date || '';
     document.getElementById('em-end-date').value = t.endDate || t.date || '';
-    document.getElementById('em-events').value = t.events || '3x3, 2x2';
+    document.getElementById('em-events').value = (t.events === '2x2' ? '2x2' : '3x3');
+    document.getElementById('em-rounds-count').value = t.rounds.length;
+    document.getElementById('em-solvers-count').value = Math.max(1, parseInt(t.solversCount, 10) || 5);
     document.getElementById('em-status').value = t.status || 'upcoming';
 
     const form = document.getElementById('edit-match-form');
@@ -311,11 +345,26 @@ function openEditMatchModal(id) {
                 return;
             }
 
+            const newRoundsCount = Math.max(1, Math.min(10, parseInt(document.getElementById('em-rounds-count').value, 10) || 3));
+            const newSolversCount = Math.max(1, Math.min(12, parseInt(document.getElementById('em-solvers-count').value, 10) || 5));
+
             target.name = document.getElementById('em-name').value.trim();
             target.date = newDate;
             target.endDate = newEndDate;
-            target.events = document.getElementById('em-events').value.trim() || '3x3, 2x2';
+            target.events = document.getElementById('em-events').value || '3x3';
+            target.roundsCount = newRoundsCount;
+            target.solversCount = newSolversCount;
             target.status = document.getElementById('em-status').value;
+
+            ensureRoundsStructure(target);
+            if (target.rounds.length < newRoundsCount) {
+                for (let i = target.rounds.length; i < newRoundsCount; i++) {
+                    target.rounds.push({ name: `Round ${i + 1}`, solversCount: newSolversCount, published: false, entries: {} });
+                }
+            } else if (target.rounds.length > newRoundsCount) {
+                target.rounds = target.rounds.slice(0, newRoundsCount);
+            }
+            target.rounds.forEach(r => { r.solversCount = newSolversCount; });
 
             saveToFirebase();
             renderMatches();
@@ -388,7 +437,7 @@ function openMatchMembersModal(id) {
     const participants = pIds.map(uid => state.members.find(m => m.id === uid)).filter(Boolean);
 
     document.getElementById('mm-title').textContent = t.name;
-    document.getElementById('mm-subtitle').textContent = `${t.date} → ${t.endDate || t.date} • ${t.events}`;
+    document.getElementById('mm-subtitle').textContent = `${t.date} → ${t.endDate || t.date} • ${t.events || '3x3'}`;
     document.getElementById('mm-ref-count').textContent = referees.length;
     document.getElementById('mm-part-count').textContent = participants.length;
 
@@ -402,7 +451,7 @@ function openMatchMembersModal(id) {
                     <div class="member-avatar-sm overflow-hidden" style="width:36px;height:36px;font-size:0.9rem;">${avatarHtml}</div>
                     <div class="overflow-hidden">
                         <div class="fw-semibold small text-truncate">${m.name}</div>
-                        <div class="text-secondary text-truncate" style="font-size:0.72rem;">@${m.username}</div>
+                        <div class="text-secondary text-truncate" style="font-size:0.72rem;">@${m.username} • Solver: ${formatSolverRecord(m.bestSolver)}</div>
                     </div>
                 </div>
                 ${badgeHtml}
@@ -445,6 +494,8 @@ function renderMatches() {
             const isRef = u && referees.includes(u.id);
             const canManage = canManageTournament(t);
             const endedByDate = isMatchEndedByDate(t);
+            const roundsCount = t.roundsCount || (Array.isArray(t.rounds) && t.rounds.length) || 3;
+            const solversCount = t.solversCount || 5;
             const totalVotes = (t.locations || []).reduce((s, l) => s + (l.votes || []).length, 0);
 
             let joinBtn = `<button class="btn btn-mtc-primary btn-sm px-3" onclick="toggleJoinTournament('${t.id}')">Tham gia</button>`;
@@ -494,7 +545,7 @@ function renderMatches() {
                     <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
                         <div>
                             <div class="fw-bold">${t.name}</div>
-                            <div class="small text-secondary">${t.date} → ${t.endDate || t.date} • ${t.events}</div>
+                            <div class="small text-secondary">${t.date} → ${t.endDate || t.date} • ${t.events || '3x3'} • ${roundsCount} round • ${solversCount} solver/round</div>
                             <div class="small text-secondary">${participants.length} tham gia • ${referees.length} trọng tài</div>
                             ${endedByDate ? `<div class="small fw-semibold text-warning mt-1">Đang sắp xếp kết quả trận...</div>` : ''}
                         </div>
@@ -520,12 +571,14 @@ function renderMatches() {
             const canManage = canManageTournament(t);
             const hasPublishedRound = Array.isArray(t.rounds) && t.rounds.some(r => r.published);
             const participantsCount = (t.participants || []).length;
+            const roundsCount = t.roundsCount || (Array.isArray(t.rounds) && t.rounds.length) || 3;
+            const solversCount = t.solversCount || 5;
             return `
                 <div class="mtc-card-flat p-3">
                     <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap">
                         <div>
                             <div class="fw-semibold small">${t.name}</div>
-                            <div class="small text-secondary">${t.date} → ${t.endDate || t.date}</div>
+                            <div class="small text-secondary">${t.date} → ${t.endDate || t.date} • ${t.events || '3x3'} • ${roundsCount} round • ${solversCount} solver/round</div>
                             ${!hasPublishedRound ? `<div class="small text-warning fw-semibold mt-1">Đang sắp xếp kết quả trận...</div>` : ''}
                         </div>
                         <div class="d-flex gap-1 align-items-center flex-wrap">

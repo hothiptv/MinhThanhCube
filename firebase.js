@@ -1,4 +1,3 @@
-// ==================== FIREBASE CONFIG ====================
 const firebaseConfig = {
     apiKey: "AIzaSyDWqOJY4l7dQLHWBJ_bIl80T5ti3OLWjxY",
     authDomain: "game-3a032.firebaseapp.com",
@@ -16,7 +15,6 @@ const db = firebase.firestore();
 try { firebase.analytics(); } catch (e) {}
 const appDataRef = db.collection('mtc_app').doc('shared_state');
 
-// ==================== CONSTANTS & DEFAULTS ====================
 const DEFAULT_LOGO_URL = 'https://raw.githubusercontent.com/hothiptv/Ancall/refs/heads/main/img/The%CC%82m%20tie%CC%82u%20%C4%91e%CC%82%CC%80.png';
 const DEFAULT_LOGO_SVG = `<svg viewBox="0 0 64 64" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="64" rx="16" fill="#e8f0fe"/><path d="M18 46L32 18L46 46H18Z" stroke="#1a73e8" stroke-width="4" stroke-linejoin="round"/><circle cx="32" cy="36" r="5" fill="#f9ab00"/></svg>`;
 const AUTH_STORAGE_KEY = 'mtc_auth_session_v2';
@@ -37,6 +35,7 @@ function getDefaultData() {
                 username: 'admin_mtc',
                 password: '123',
                 role: 'admin',
+                joinedAt: '2026-01-01',
                 points: 100,
                 wins: 1,
                 losses: 0,
@@ -50,7 +49,9 @@ function getDefaultData() {
                 name: 'MTC Open 2026',
                 date: '2026-12-30',
                 endDate: '2026-12-31',
-                events: '3x3, 2x2',
+                events: '3x3',
+                roundsCount: 3,
+                solversCount: 5,
                 status: 'upcoming',
                 participants: ['u-admin-mtc'],
                 referees: ['u-admin-mtc'],

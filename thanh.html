@@ -6,6 +6,19 @@
     <span id="members-total-count" class="badge bg-primary-subtle text-primary rounded-pill px-3 py-2">0 thành viên</span>
 </div>
 <div id="members-directory-list" class="vstack gap-2"></div>
+
+<!-- Modal Xem hồ sơ thành viên -->
+<div class="modal fade" id="memberDetailModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content rounded-4 border-0">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold">Hồ sơ thành viên</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div id="member-detail-body" class="modal-body"></div>
+        </div>
+    </div>
+</div>
 <script>
     if (typeof renderMembersDirectory === 'function') renderMembersDirectory();
 </script>
