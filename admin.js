@@ -1,6 +1,31 @@
 // ==================== ADMIN SUB-TABS ====================
 let currentAdminSubTab = 'settings';
 
+function isDatePastToday(dateStr) {
+    if (!dateStr) return false;
+    const today = new Date().toISOString().slice(0, 10);
+    return today > dateStr;
+}
+
+function syncCreateMatchStatusByDate() {
+    const endInput = document.getElementById('t-end-date');
+    const startInput = document.getElementById('t-date');
+    const statusSelect = document.getElementById('t-status');
+    const noteEl = document.getElementById('t-status-lock-note');
+    if (!endInput || !statusSelect) return;
+
+    const endDate = endInput.value || (startInput ? startInput.value : '');
+    const past = isDatePastToday(endDate);
+    const upcomingOpt = statusSelect.querySelector('option[value="upcoming"]');
+    if (upcomingOpt) upcomingOpt.disabled = past;
+    if (past) {
+        statusSelect.value = 'completed';
+    }
+    if (noteEl) {
+        noteEl.classList.toggle('d-none', !past);
+    }
+}
+
 function switchAdminSubTab(tab) {
     currentAdminSubTab = tab;
     document.querySelectorAll('.mtc-subtab-btn').forEach(btn => {
@@ -19,15 +44,34 @@ function bindAdminEvents() {
         sForm.dataset.bound = '1';
         sForm.addEventListener('submit', (e) => {
             e.preventDefault();
+            const siteName = (document.getElementById('set-site-name').value || '').trim() || 'Minh Thành Cube';
             const description = document.getElementById('set-description').value.trim();
             const news = document.getElementById('set-news').value.trim();
             const logoUrl = document.getElementById('set-logo-url').value.trim() || DEFAULT_LOGO_URL;
 
-            state.settings = { description, news, logoUrl };
+            state.settings = { ...(state.settings || {}), siteName, description, news, logoUrl };
             saveToFirebase();
             applyAllLogos();
+            renderHome();
             renderAdminPanel();
             showToast('Đã lưu cài đặt trang web!');
+        });
+    }
+
+    // 1b. Prizes Form
+    const pForm = document.getElementById('admin-prizes-form');
+    if (pForm && !pForm.dataset.bound) {
+        pForm.dataset.bound = '1';
+        pForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            state.prizes = {
+                top1: Math.max(0, parseInt(document.getElementById('prize-top1').value, 10) || 0),
+                top2: Math.max(0, parseInt(document.getElementById('prize-top2').value, 10) || 0),
+                top3: Math.max(0, parseInt(document.getElementById('prize-top3').value, 10) || 0),
+                top4: Math.max(0, parseInt(document.getElementById('prize-top4').value, 10) || 0)
+            };
+            saveToFirebase();
+            showToast('Đã lưu điểm giải thưởng!');
         });
     }
 
@@ -35,6 +79,11 @@ function bindAdminEvents() {
     const tForm = document.getElementById('create-tournament-form');
     if (tForm && !tForm.dataset.bound) {
         tForm.dataset.bound = '1';
+        const dStart = document.getElementById('t-date');
+        const dEnd = document.getElementById('t-end-date');
+        if (dStart) dStart.addEventListener('change', syncCreateMatchStatusByDate);
+        if (dEnd) dEnd.addEventListener('change', syncCreateMatchStatusByDate);
+
         tForm.addEventListener('submit', (e) => {
             e.preventDefault();
             const name = document.getElementById('t-name').value.trim();
@@ -44,6 +93,10 @@ function bindAdminEvents() {
                 showToast('Ngày kết thúc không được nhỏ hơn ngày bắt đầu!', true);
                 return;
             }
+            const pastEnd = isDatePastToday(endDate);
+            const statusSelect = document.getElementById('t-status');
+            const status = pastEnd ? 'completed' : ((statusSelect && statusSelect.value) || 'upcoming');
+
             const events = document.getElementById('t-events').value || '3x3';
             const roundsCount = Math.max(1, Math.min(10, parseInt(document.getElementById('t-rounds-count').value, 10) || 3));
             const solversCount = Math.max(1, Math.min(12, parseInt(document.getElementById('t-solvers-count').value, 10) || 5));
@@ -65,7 +118,7 @@ function bindAdminEvents() {
                 roundsCount,
                 solversCount,
                 rounds,
-                status: 'upcoming',
+                status,
                 participants: [],
                 referees: [],
                 locations: (locs.length ? locs : ['Địa điểm MTC']).map((n, i) => ({
@@ -76,7 +129,7 @@ function bindAdminEvents() {
             });
             state.notifications.unshift({
                 id: 'n-' + Date.now(),
-                text: `Giải đấu mới "${name}" (${events}, ${roundsCount} round, ${solversCount} solver/round) đã mở đăng ký!`,
+                text: `Giải đấu mới "${name}" (${status === 'completed' ? 'Đã kết thúc' : 'Sắp diễn ra'}, ${events}, ${roundsCount} round) đã được đăng!`,
                 time: 'Vừa xong',
                 read: false
             });
@@ -84,11 +137,13 @@ function bindAdminEvents() {
             document.getElementById('t-events').value = '3x3';
             document.getElementById('t-rounds-count').value = '3';
             document.getElementById('t-solvers-count').value = '5';
+            syncCreateMatchStatusByDate();
             saveToFirebase();
             switchHomeTab('match');
             showToast('Đã đăng giải đấu mới!');
         });
     }
+    syncCreateMatchStatusByDate();
 
     // 3. Manage Members Form
     const amForm = document.getElementById('admin-member-form');
@@ -173,14 +228,26 @@ function bindAdminEvents() {
 }
 
 function renderAdminPanel() {
+    const siteNameEl = document.getElementById('set-site-name');
     const descEl = document.getElementById('set-description');
     const newsEl = document.getElementById('set-news');
     const logoEl = document.getElementById('set-logo-url');
     const previewImg = document.getElementById('set-logo-preview');
+    if (siteNameEl) siteNameEl.value = (typeof getCurrentSiteName === 'function') ? getCurrentSiteName() : 'Minh Thành Cube';
     if (descEl) descEl.value = (state.settings && state.settings.description) || '';
     if (newsEl) newsEl.value = (state.settings && state.settings.news) || '';
     if (logoEl) logoEl.value = getCurrentLogoUrl();
     if (previewImg) previewImg.src = getCurrentLogoUrl();
+
+    const prizes = (state.prizes) || { top1: 30, top2: 20, top3: 15, top4: 5 };
+    const p1 = document.getElementById('prize-top1');
+    const p2 = document.getElementById('prize-top2');
+    const p3 = document.getElementById('prize-top3');
+    const p4 = document.getElementById('prize-top4');
+    if (p1) p1.value = prizes.top1 ?? 30;
+    if (p2) p2.value = prizes.top2 ?? 20;
+    if (p3) p3.value = prizes.top3 ?? 15;
+    if (p4) p4.value = prizes.top4 ?? 5;
 
     const list = document.getElementById('admin-members-list');
     if (!list) return;

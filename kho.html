@@ -1,0 +1,32 @@
+<div class="d-flex align-items-center justify-content-between mb-3 px-1">
+    <div class="d-flex align-items-center gap-2">
+        <button type="button" class="btn btn-light btn-sm rounded-circle" onclick="switchHomeTab('profile')">
+            <span class="material-symbols-rounded fs-5">arrow_back</span>
+        </button>
+        <h2 class="h6 fw-bold mb-0 d-flex align-items-center gap-1">
+            <span class="material-symbols-rounded text-primary fs-5">inventory_2</span>
+            Kho đồ Skin của tôi
+        </h2>
+    </div>
+    <button type="button" class="btn btn-outline-primary btn-sm rounded-pill px-3 fw-semibold" onclick="switchHomeTab('shop')">Tới Shop</button>
+</div>
+
+<div class="mtc-subtabs">
+    <button type="button" class="mtc-subtab-btn active" data-kho-cat="khung" onclick="switchKhoCategory('khung')">
+        <span class="material-symbols-rounded fs-6">account_circle</span>
+        <span>Khung đại diện</span>
+    </button>
+    <button type="button" class="mtc-subtab-btn" data-kho-cat="ho" onclick="switchKhoCategory('ho')">
+        <span class="material-symbols-rounded fs-6">id_card</span>
+        <span>Thẻ hồ sơ</span>
+    </button>
+    <button type="button" class="mtc-subtab-btn" data-kho-cat="ten" onclick="switchKhoCategory('ten')">
+        <span class="material-symbols-rounded fs-6">title</span>
+        <span>Chữ tên</span>
+    </button>
+</div>
+
+<div id="kho-items-list" class="vstack gap-2"></div>
+<script>
+    if (typeof renderKho === 'function') renderKho();
+</script>

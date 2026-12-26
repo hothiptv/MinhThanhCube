@@ -74,6 +74,31 @@
     <section id="tab-content" class="mtc-tab-pane"></section>
 </main>
 
+<div class="modal fade" id="moreMenuModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <div class="modal-header border-0 pb-1">
+                <h5 class="modal-title fw-bold fs-6">Menu Thêm</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body pt-1 vstack gap-2">
+                <button type="button" class="btn btn-light rounded-4 d-flex align-items-center gap-2 p-3 text-start fw-semibold" onclick="closeMoreMenuAndGo('shop')">
+                    <span class="material-symbols-rounded text-primary">storefront</span>
+                    <span>Shop Skin</span>
+                </button>
+                <button type="button" class="btn btn-light rounded-4 d-flex align-items-center gap-2 p-3 text-start fw-semibold" onclick="closeMoreMenuAndGo('kho')">
+                    <span class="material-symbols-rounded text-success">inventory_2</span>
+                    <span>Kho đồ</span>
+                </button>
+                <button type="button" id="more-menu-admin-btn" class="btn btn-warning-subtle rounded-4 d-none align-items-center gap-2 p-3 text-start fw-semibold text-dark" onclick="closeMoreMenuAndGo('admin')">
+                    <span class="material-symbols-rounded text-warning">admin_panel_settings</span>
+                    <span>Quản trị viên</span>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <nav class="mtc-bottom-nav">
     <div class="mtc-nav-inner">
         <button type="button" class="mtc-nav-btn active" data-home-tab="home" onclick="switchHomeTab('home')">
@@ -88,9 +113,9 @@
             <span class="material-symbols-rounded">groups</span>
             <span>Thành viên</span>
         </button>
-        <button type="button" id="nav-admin-tab" class="mtc-nav-btn d-none" data-home-tab="admin" onclick="switchHomeTab('admin')">
-            <span class="material-symbols-rounded">admin_panel_settings</span>
-            <span>Quản trị</span>
+        <button type="button" class="mtc-nav-btn" data-home-tab="more" onclick="openMoreMenuModal()">
+            <span class="material-symbols-rounded">more_horiz</span>
+            <span>Thêm</span>
         </button>
     </div>
 </nav>

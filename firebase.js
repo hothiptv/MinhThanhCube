@@ -24,9 +24,16 @@ let isSyncingFromCloud = false;
 function getDefaultData() {
     return {
         settings: {
+            siteName: 'Minh Thành Cube',
             description: 'Hệ thống giải đấu Rubik chính thức của cộng đồng Minh Thành Cube (MTC).',
             news: 'Chào mừng bạn đến với giải đấu Rubik Minh Thành Cube (MTC). Theo dõi trận đấu, bình chọn địa điểm và cập nhật thành tích trực tiếp từ Firebase.',
             logoUrl: DEFAULT_LOGO_URL
+        },
+        prizes: {
+            top1: 30,
+            top2: 20,
+            top3: 15,
+            top4: 5
         },
         members: [
             {
@@ -39,8 +46,12 @@ function getDefaultData() {
                 points: 100,
                 wins: 1,
                 losses: 0,
+                bestSolver: null,
                 bio: 'Quản trị viên Giải Đấu Minh Thành Cube.',
-                socials: ['', '', '']
+                socials: ['', '', ''],
+                ownedSkins: [],
+                equippedSkins: { khung: null, ho: null, ten: null },
+                notifEnabled: true
             }
         ],
         tournaments: [
@@ -58,6 +69,11 @@ function getDefaultData() {
                 locations: [
                     { id: 'loc-1', name: 'Minh Thành Cube Cafe', votes: ['u-admin-mtc'] },
                     { id: 'loc-2', name: 'Nhà Văn Hóa Trung Tâm', votes: [] }
+                ],
+                rounds: [
+                    { name: 'Round 1', solversCount: 5, published: false, entries: {} },
+                    { name: 'Round 2', solversCount: 5, published: false, entries: {} },
+                    { name: 'Round 3', solversCount: 5, published: false, entries: {} }
                 ]
             }
         ],
@@ -68,7 +84,8 @@ function getDefaultData() {
                 time: 'Hôm nay',
                 read: false
             }
-        ]
+        ],
+        shopItems: []
     };
 }
 
@@ -97,20 +114,31 @@ const defaults = getDefaultData();
 const state = {
     currentUser: loadSession(),
     settings: defaults.settings,
+    prizes: defaults.prizes,
     members: defaults.members,
     tournaments: defaults.tournaments,
-    notifications: defaults.notifications
+    notifications: defaults.notifications,
+    shopItems: defaults.shopItems || []
 };
 
 function getCurrentLogoUrl() {
     return (state.settings && state.settings.logoUrl) ? state.settings.logoUrl : DEFAULT_LOGO_URL;
 }
 
+function getCurrentSiteName() {
+    return (state.settings && state.settings.siteName) ? state.settings.siteName : 'Minh Thành Cube';
+}
+
 function applyAllLogos(root = document) {
     const url = getCurrentLogoUrl();
+    const siteName = getCurrentSiteName();
+    document.title = `Giải Đấu ${siteName} (MTC)`;
     root.querySelectorAll('img[data-mtc-logo]').forEach(img => {
         img.src = url;
         img.onerror = () => { img.outerHTML = DEFAULT_LOGO_SVG; };
+    });
+    root.querySelectorAll('[data-mtc-site-name]').forEach(el => {
+        el.textContent = siteName;
     });
 }
 
@@ -125,9 +153,11 @@ function saveToFirebase() {
     if (isSyncingFromCloud) return;
     appDataRef.set({
         settings: state.settings,
+        prizes: state.prizes || getDefaultData().prizes,
         members: state.members,
         tournaments: state.tournaments,
         notifications: state.notifications,
+        shopItems: state.shopItems || [],
         updatedAt: Date.now()
     }, { merge: true }).catch(err => console.warn('Firebase save error:', err));
 }
@@ -142,9 +172,11 @@ function startFirebaseSync() {
             }
             const data = doc.data() || {};
             if (data.settings) state.settings = { ...getDefaultData().settings, ...data.settings };
+            if (data.prizes) state.prizes = { ...getDefaultData().prizes, ...data.prizes };
             if (Array.isArray(data.members) && data.members.length > 0) state.members = data.members;
             if (Array.isArray(data.tournaments)) state.tournaments = data.tournaments;
             if (Array.isArray(data.notifications)) state.notifications = data.notifications;
+            if (Array.isArray(data.shopItems)) state.shopItems = data.shopItems;
 
             if (state.currentUser) {
                 const matched = state.members.find(m => m.id === state.currentUser.id);

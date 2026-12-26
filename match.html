@@ -78,16 +78,41 @@
                 <div id="rm-ranking-list" class="vstack gap-2 mb-3"></div>
 
                 <div id="rm-editor-panel" class="d-none border-top pt-3">
-                    <div class="d-flex justify-content-between align-items-center mb-2">
+                    <div class="d-flex justify-content-between align-items-center gap-2 mb-2 flex-wrap">
                         <div class="fw-bold small text-primary">Nhập thành tích Solver theo Round</div>
-                        <button type="button" class="btn btn-sm btn-outline-primary rounded-pill" onclick="addRoundToCurrentMatch()">+ Thêm Round</button>
+                        <div class="d-flex gap-1">
+                            <button type="button" class="btn btn-sm btn-outline-primary rounded-pill" onclick="addRoundToCurrentMatch()">+ Thêm Round</button>
+                            <button type="button" id="rm-delete-round-btn" class="btn btn-sm btn-outline-danger rounded-pill" onclick="deleteCurrentRound()">Xóa Round</button>
+                        </div>
                     </div>
+
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-3" onclick="openAddMemberPickerModal()">+ Thêm thành viên</button>
+                    </div>
+
+                    <div id="rm-round-lock-note" class="alert alert-secondary py-2 px-3 rounded-3 small d-none mb-2"></div>
                     <div id="rm-editor-members" class="vstack gap-2 mb-3"></div>
                     <div class="d-flex gap-2">
                         <button type="button" class="btn btn-light rounded-pill flex-grow-1 fw-semibold" onclick="saveCurrentRound(false)">Lưu tạm</button>
                         <button type="button" class="btn btn-mtc-primary flex-grow-1" onclick="saveCurrentRound(true)">Hiện kết quả Round</button>
                     </div>
                 </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Chọn thành viên để thêm vào Round -->
+<div class="modal fade" id="addMemberPickerModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content rounded-4 border-0">
+            <div class="modal-header border-0 pb-1">
+                <h5 class="modal-title fw-bold fs-6">Chọn thành viên để thêm</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body pt-1">
+                <input type="text" id="amp-search-inp" class="form-control mtc-input mb-2" placeholder="Tìm theo tên hoặc @username..." oninput="renderAddMemberPickerList()">
+                <div id="amp-member-list" class="vstack gap-2"></div>
             </div>
         </div>
     </div>

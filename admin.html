@@ -4,6 +4,10 @@
         <span class="material-symbols-rounded fs-6">tune</span>
         <span>Cài đặt</span>
     </button>
+    <button type="button" class="mtc-subtab-btn" data-admin-tab="prizes" onclick="switchAdminSubTab('prizes')">
+        <span class="material-symbols-rounded fs-6">military_tech</span>
+        <span>Giải thưởng</span>
+    </button>
     <button type="button" class="mtc-subtab-btn" data-admin-tab="match" onclick="switchAdminSubTab('match')">
         <span class="material-symbols-rounded fs-6">emoji_events</span>
         <span>Giải đấu</span>
@@ -14,7 +18,7 @@
     </button>
 </div>
 
-<!-- Sub-tab 1: Cài đặt Web (Mô tả, Tin, Link ảnh) -->
+<!-- Sub-tab 1: Cài đặt Web (Tên web, Mô tả, Tin, Link ảnh) -->
 <div id="admin-pane-settings" class="mtc-subpane active">
     <div class="mtc-card p-3">
         <h3 class="h6 fw-bold mb-3 d-flex align-items-center gap-1">
@@ -22,6 +26,10 @@
             Chỉnh sửa thông tin trang web
         </h3>
         <form id="admin-settings-form" class="vstack gap-3">
+            <div>
+                <label class="form-label small fw-semibold text-secondary mb-1">Tên trang web</label>
+                <input type="text" id="set-site-name" class="form-control mtc-input" placeholder="Minh Thành Cube" required>
+            </div>
             <div class="d-flex align-items-center gap-3">
                 <div class="settings-logo-preview">
                     <img id="set-logo-preview" data-mtc-logo src="https://raw.githubusercontent.com/hothiptv/Ancall/refs/heads/main/img/The%CC%82m%20tie%CC%82u%20%C4%91e%CC%82%CC%80.png" alt="Logo preview">
@@ -40,6 +48,41 @@
                 <textarea id="set-news" class="form-control mtc-input" rows="3" placeholder="Nhập nội dung tin nổi bật trên trang Home..."></textarea>
             </div>
             <button type="submit" class="btn btn-mtc-primary w-100">Lưu cài đặt</button>
+        </form>
+    </div>
+</div>
+
+<!-- Sub-tab 1b: Giải thưởng -->
+<div id="admin-pane-prizes" class="mtc-subpane">
+    <div class="mtc-card p-3">
+        <h3 class="h6 fw-bold mb-3 d-flex align-items-center gap-1">
+            <span class="material-symbols-rounded text-warning fs-5">military_tech</span>
+            Cài đặt điểm giải thưởng
+        </h3>
+        <form id="admin-prizes-form" class="vstack gap-3">
+            <div class="row g-2">
+                <div class="col-6">
+                    <label class="form-label small fw-semibold text-secondary mb-1">Top 1 (điểm)</label>
+                    <input type="number" id="prize-top1" class="form-control mtc-input" min="0" value="30" required>
+                </div>
+                <div class="col-6">
+                    <label class="form-label small fw-semibold text-secondary mb-1">Top 2 (điểm)</label>
+                    <input type="number" id="prize-top2" class="form-control mtc-input" min="0" value="20" required>
+                </div>
+                <div class="col-6">
+                    <label class="form-label small fw-semibold text-secondary mb-1">Top 3 (điểm)</label>
+                    <input type="number" id="prize-top3" class="form-control mtc-input" min="0" value="15" required>
+                </div>
+                <div class="col-6">
+                    <label class="form-label small fw-semibold text-secondary mb-1">Top 4 (điểm)</label>
+                    <input type="number" id="prize-top4" class="form-control mtc-input" min="0" value="5" required>
+                </div>
+            </div>
+            <div class="p-2 px-3 rounded-3 bg-light border small text-secondary d-flex justify-content-between align-items-center">
+                <span>Top 5 trở xuống (không nhận thưởng)</span>
+                <span class="badge bg-secondary-subtle text-secondary rounded-pill">Khóa • 0 điểm</span>
+            </div>
+            <button type="submit" class="btn btn-mtc-primary w-100">Lưu giải thưởng</button>
         </form>
     </div>
 </div>

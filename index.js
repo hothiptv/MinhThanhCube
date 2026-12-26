@@ -200,10 +200,32 @@ function handleLogout() {
     navigate('login.html');
 }
 
-// ==================== HOME & TAB SWITCHING ====================
 function bindHomeEvents() {
     renderHome();
     switchHomeTab(currentHomeTab || 'home');
+}
+
+function openMoreMenuModal() {
+    const u = state.currentUser;
+    const memberData = u ? (state.members.find(m => m.id === u.id) || u) : null;
+    const isAdmin = !!(memberData && memberData.role === 'admin');
+    const adminBtn = document.getElementById('more-menu-admin-btn');
+    if (adminBtn) {
+        adminBtn.classList.toggle('d-none', !isAdmin);
+        adminBtn.classList.toggle('d-flex', isAdmin);
+    }
+    const modalEl = typeof getReadyModal === 'function' ? getReadyModal('moreMenuModal') : document.getElementById('moreMenuModal');
+    if (modalEl && typeof bootstrap !== 'undefined') {
+        bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    }
+}
+
+function closeMoreMenuAndGo(tabName) {
+    const modalEl = document.getElementById('moreMenuModal');
+    if (modalEl && typeof bootstrap !== 'undefined') {
+        bootstrap.Modal.getInstance(modalEl)?.hide();
+    }
+    switchHomeTab(tabName);
 }
 
 async function switchHomeTab(tabName) {
@@ -236,7 +258,10 @@ async function switchHomeTab(tabName) {
         notify: 'notify.html',
         profile: 'profile.html',
         setting: 'setting.html',
-        admin: 'admin.html'
+        admin: 'admin.html',
+        shop: 'shop.html',
+        kho: 'kho.html',
+        creates: 'creates.html'
     };
     const file = fileMap[tabName];
     if (!file) return;
@@ -274,15 +299,37 @@ function renderHome() {
     }
 
     const headerRole = document.getElementById('header-role-text');
+    const headerTitle = document.querySelector('.mtc-header .fw-bold');
+    const bannerTitle = document.querySelector('.profile-banner .fw-extrabold');
+    const siteName = (typeof getCurrentSiteName === 'function') ? getCurrentSiteName() : 'Minh Thành Cube';
+    if (headerTitle) headerTitle.textContent = siteName;
+    if (bannerTitle) bannerTitle.textContent = siteName;
+
     const headerProfileBtn = document.getElementById('header-profile-btn');
     const bannerName = document.getElementById('banner-name');
     const bannerBadge = document.getElementById('banner-badge');
     if (headerRole) headerRole.textContent = isAdmin ? 'Quản trị viên' : 'Thành viên';
+
+    const eq = memberData.equippedSkins || {};
+    const frameItem = eq.khung ? (state.shopItems || []).find(s => s.id === eq.khung) : null;
+
+    const rawAvatarInner = memberData.avatarUrl
+        ? `<img src="${memberData.avatarUrl}" class="avatar-img" onerror="this.parentElement.textContent='${(memberData.name || 'M').charAt(0).toUpperCase()}'">`
+        : (memberData.name || 'M').charAt(0).toUpperCase();
+
     if (headerProfileBtn) {
-        if (memberData.avatarUrl) {
-            headerProfileBtn.innerHTML = `<img src="${memberData.avatarUrl}" class="avatar-img" onerror="this.parentElement.textContent='${(memberData.name || 'M').charAt(0).toUpperCase()}'">`;
+        if (frameItem && typeof renderAvatarFrameHtml === 'function') {
+            headerProfileBtn.className = 'btn p-0 border-0 bg-transparent d-inline-flex align-items-center justify-content-center overflow-hidden';
+            headerProfileBtn.style.width = '40px';
+            headerProfileBtn.style.height = '40px';
+            headerProfileBtn.style.borderRadius = '50%';
+            headerProfileBtn.innerHTML = renderAvatarFrameHtml(rawAvatarInner, frameItem.config, 40);
         } else {
-            headerProfileBtn.textContent = (memberData.name || 'M').charAt(0).toUpperCase();
+            headerProfileBtn.className = 'btn btn-light rounded-circle p-0 overflow-hidden d-flex align-items-center justify-content-center fw-bold text-primary';
+            headerProfileBtn.style.width = '40px';
+            headerProfileBtn.style.height = '40px';
+            headerProfileBtn.style.border = '1.5px solid var(--mtc-border)';
+            headerProfileBtn.innerHTML = rawAvatarInner;
         }
     }
     if (bannerName) bannerName.textContent = `Xin chào ${memberData.name} (@${memberData.username})`;
@@ -313,24 +360,69 @@ function renderHome() {
     const dot = document.getElementById('notif-dot');
     if (dot) dot.classList.toggle('d-none', !notifEnabled || !state.notifications.some(n => !n.read));
 
+    const pCardWrap = document.getElementById('profile-card-skin-wrap');
+    const cardItem = eq.ho ? (state.shopItems || []).find(s => s.id === eq.ho) : null;
+    if (pCardWrap) {
+        const innerBodyHtml = `
+            <div class="d-flex align-items-center gap-3">
+                <div id="profile-avatar" class="avatar-circle overflow-hidden text-primary bg-primary-subtle">M</div>
+                <div class="flex-grow-1 overflow-hidden">
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <span id="profile-name" class="fw-bold fs-6 text-truncate">Solver</span>
+                        <span id="profile-role-badge" class="badge rounded-pill bg-primary-subtle text-primary">Solver</span>
+                    </div>
+                    <div id="profile-username" class="small text-secondary">@username</div>
+                    <div class="small text-muted">Tham gia: <strong id="profile-joined-at">2026-01-01</strong></div>
+                </div>
+            </div>
+        `;
+        if (cardItem && typeof renderProfileCardWrapStart === 'function' && typeof renderProfileCardWrapEnd === 'function') {
+            pCardWrap.innerHTML = `${renderProfileCardWrapStart(cardItem.config)}<div class="p-3">${innerBodyHtml}</div>${renderProfileCardWrapEnd(cardItem.config)}`;
+        } else {
+            pCardWrap.innerHTML = `<div class="mtc-card p-3">${innerBodyHtml}</div>`;
+        }
+    }
+
     const pAvatar = document.getElementById('profile-avatar');
     const pName = document.getElementById('profile-name');
     const pUser = document.getElementById('profile-username');
     const pJoined = document.getElementById('profile-joined-at');
     const pBadge = document.getElementById('profile-role-badge');
+
     if (pAvatar) {
-        if (memberData.avatarUrl) {
-            pAvatar.innerHTML = `<img src="${memberData.avatarUrl}" class="avatar-img" onerror="this.parentElement.textContent='${(memberData.name || 'M').charAt(0).toUpperCase()}'">`;
+        if (frameItem && typeof renderAvatarFrameHtml === 'function') {
+            pAvatar.className = 'd-inline-flex align-items-center justify-content-center flex-shrink-0';
+            pAvatar.style.width = '68px';
+            pAvatar.style.height = '68px';
+            pAvatar.innerHTML = renderAvatarFrameHtml(rawAvatarInner, frameItem.config, 66);
         } else {
-            pAvatar.textContent = (memberData.name || 'M').charAt(0).toUpperCase();
+            pAvatar.className = 'avatar-circle overflow-hidden text-primary bg-primary-subtle';
+            pAvatar.style.width = '64px';
+            pAvatar.style.height = '64px';
+            pAvatar.innerHTML = rawAvatarInner;
         }
     }
-    if (pName) pName.textContent = memberData.name;
-    if (pUser) pUser.textContent = '@' + memberData.username;
-    if (pJoined) pJoined.textContent = memberData.joinedAt || '2026-01-01';
-    if (pBadge) pBadge.textContent = isAdmin ? 'Admin' : 'Solver';
 
-    const completedCount = state.tournaments.filter(t => t.status === 'completed' && (t.participants || []).includes(u.id)).length;
+    const nameItem = eq.ten ? (state.shopItems || []).find(s => s.id === eq.ten) : null;
+    if (pName) {
+        if (nameItem && typeof renderStyledNameHtml === 'function') {
+            pName.innerHTML = renderStyledNameHtml(memberData.name, nameItem.config);
+        } else {
+            pName.textContent = memberData.name;
+        }
+    }
+    if (pUser) pUser.textContent = '@' + (memberData.username || 'username');
+    if (pJoined) pJoined.textContent = memberData.joinedAt || '2026-01-01';
+    if (pBadge) {
+        pBadge.textContent = isAdmin ? 'ADMIN' : 'Solver';
+        pBadge.className = isAdmin ? 'badge rounded-pill bg-warning text-dark' : 'badge rounded-pill bg-primary-subtle text-primary';
+    }
+
+    const completedCount = state.tournaments.filter(t => {
+        const joined = (t.participants || []).includes(u.id);
+        const inResults = Array.isArray(t.rounds) && t.rounds.some(r => r.published && r.entries && r.entries[u.id] && r.entries[u.id].avg !== null);
+        return t.status === 'completed' && (joined || inResults);
+    }).length;
     const statPoints = document.getElementById('stat-points');
     const statSolver = document.getElementById('stat-solver');
     const statCompleted = document.getElementById('stat-completed');
@@ -374,17 +466,26 @@ function openMemberDetailModal(memberId) {
     const avatarHtml = m.avatarUrl
         ? `<img src="${m.avatarUrl}" class="avatar-img" onerror="this.parentElement.textContent='${(m.name || 'M').charAt(0).toUpperCase()}'">`
         : (m.name || 'M').charAt(0).toUpperCase();
+    const eq = m.equippedSkins || {};
+    const frameItem = eq.khung ? (state.shopItems || []).find(s => s.id === eq.khung) : null;
+    const nameItem = eq.ten ? (state.shopItems || []).find(s => s.id === eq.ten) : null;
+    const renderedAvatar = frameItem && typeof renderAvatarFrameHtml === 'function'
+        ? renderAvatarFrameHtml(avatarHtml, frameItem.config, 60)
+        : `<div class="member-avatar-sm overflow-hidden" style="width:56px;height:56px;font-size:1.3rem;">${avatarHtml}</div>`;
+    const renderedName = nameItem && typeof renderStyledNameHtml === 'function'
+        ? renderStyledNameHtml(m.name, nameItem.config)
+        : `<span class="fw-bold fs-6">${m.name}</span>`;
     const socials = (m.socials || []).filter(Boolean);
 
     bodyEl.innerHTML = `
         <div class="d-flex align-items-center gap-3 mb-3">
-            <div class="member-avatar-sm overflow-hidden" style="width:56px;height:56px;font-size:1.3rem;">${avatarHtml}</div>
-            <div class="flex-grow-1">
-                <div class="fw-bold fs-6">${m.name} ${isAdm ? '<span class="badge bg-warning text-dark rounded-pill ms-1">ADMIN</span>' : ''}</div>
-                <div class="small text-secondary">@${m.username}</div>
+            ${renderedAvatar}
+            <div class="flex-grow-1 overflow-hidden">
+                <div class="d-flex align-items-center gap-1 flex-wrap">${renderedName} ${isAdm ? '<span class="badge bg-warning text-dark rounded-pill">ADMIN</span>' : ''}</div>
+                <div class="small text-secondary">@${m.username || 'username'}</div>
                 <div class="small text-muted">Ngày tham gia: <strong>${m.joinedAt || '2026-01-01'}</strong></div>
             </div>
-            ${viewerIsAdmin ? `<button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3" onclick="quickEditMemberFromDirectory('${m.id}')">Chỉnh sửa</button>` : ''}
+            ${viewerIsAdmin ? `<button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 flex-shrink-0" onclick="quickEditMemberFromDirectory('${m.id}')">Chỉnh sửa</button>` : ''}
         </div>
         <div class="row g-2 mb-3">
             <div class="col-6"><div class="stat-pill"><div class="fw-bold text-primary">${m.points || 0}</div><div class="small text-secondary">Điểm MTC</div></div></div>
@@ -421,13 +522,25 @@ function renderMembersDirectory() {
             ? `<img src="${m.avatarUrl}" class="avatar-img" onerror="this.parentElement.textContent='${(m.name || 'M').charAt(0).toUpperCase()}'">`
             : (m.name || 'M').charAt(0).toUpperCase();
         const isAdm = m.role === 'admin';
+        const eq = m.equippedSkins || {};
+        const frameItem = eq.khung ? (state.shopItems || []).find(s => s.id === eq.khung) : null;
+        const cardItem = eq.ho ? (state.shopItems || []).find(s => s.id === eq.ho) : null;
+        const nameItem = eq.ten ? (state.shopItems || []).find(s => s.id === eq.ten) : null;
+
+        const renderedAvatar = frameItem && typeof renderAvatarFrameHtml === 'function'
+            ? renderAvatarFrameHtml(avatarHtml, frameItem.config, 52)
+            : `<div class="member-avatar-sm overflow-hidden">${avatarHtml}</div>`;
+        const renderedName = nameItem && typeof renderStyledNameHtml === 'function'
+            ? renderStyledNameHtml(m.name, nameItem.config)
+            : `<span class="fw-bold text-truncate">${m.name}</span>`;
+
         const cardInner = `
             <div class="d-flex align-items-center justify-content-between gap-3">
                 <div class="d-flex align-items-center gap-3 overflow-hidden">
-                    <div class="member-avatar-sm overflow-hidden">${avatarHtml}</div>
+                    ${renderedAvatar}
                     <div class="overflow-hidden">
                         <div class="d-flex align-items-center gap-2">
-                            <span class="fw-bold text-truncate">${m.name}</span>
+                            ${renderedName}
                             ${isAdm ? '<span class="badge bg-warning text-dark rounded-pill" style="font-size:0.65rem;">ADMIN</span>' : ''}
                         </div>
                     </div>
@@ -435,6 +548,9 @@ function renderMembersDirectory() {
                 <button type="button" class="btn btn-sm btn-light rounded-pill px-3 fw-semibold flex-shrink-0" onclick="openMemberDetailModal('${m.id}')">Xem hồ sơ</button>
             </div>
         `;
+        if (cardItem && typeof renderProfileCardWrapStart === 'function' && typeof renderProfileCardWrapEnd === 'function') {
+            return `${renderProfileCardWrapStart(cardItem.config)}<div class="p-3">${cardInner}</div>${renderProfileCardWrapEnd(cardItem.config)}`;
+        }
         return isAdm
             ? `<div class="admin-rainbow-card"><div class="member-card-inner">${cardInner}</div></div>`
             : `<div class="member-card">${cardInner}</div>`;

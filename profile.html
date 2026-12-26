@@ -6,55 +6,17 @@
     </button>
 </div>
 
-<div class="profile-banner mb-3">
-    <div class="d-flex align-items-center gap-3">
-        <div id="profile-avatar" class="avatar-circle overflow-hidden" style="width:62px;height:62px;font-size:1.5rem;">M</div>
-        <div class="flex-grow-1 overflow-hidden">
-            <div id="profile-name" class="fw-bold fs-5 text-truncate">Thành viên MTC</div>
-            <div id="profile-username" class="small opacity-75 text-truncate">@mtc</div>
-            <div class="small opacity-90 mt-1 d-flex align-items-center gap-1">
-                <span class="material-symbols-rounded" style="font-size:0.95rem;">calendar_today</span>
-                <span>Ngày tham gia: <strong id="profile-joined-at">--</strong></span>
-            </div>
-        </div>
-        <span id="profile-role-badge" class="badge rounded-pill bg-light text-primary fw-semibold px-3 py-2">Solver</span>
-    </div>
-</div>
-
-<div class="mtc-card p-3 mb-3">
-    <h3 class="h6 fw-bold mb-3 d-flex align-items-center gap-1">
-        <span class="material-symbols-rounded text-primary fs-5">bar_chart</span>
-        Thông số thi đấu MTC
-    </h3>
-    <div class="row g-2">
-        <div class="col-6">
-            <div class="stat-pill">
-                <div id="stat-points" class="fs-4 fw-bold text-primary">0</div>
-                <div class="small text-secondary">Điểm MTC</div>
-            </div>
-        </div>
-        <div class="col-6">
-            <div class="stat-pill">
-                <div id="stat-solver" class="fs-4 fw-bold text-info">--</div>
-                <div class="small text-secondary">Solver (Kỷ lục)</div>
-            </div>
-        </div>
-        <div class="col-6">
-            <div class="stat-pill">
-                <div id="stat-completed" class="fs-4 fw-bold text-dark">0</div>
-                <div class="small text-secondary">Trận đã kết thúc</div>
-            </div>
-        </div>
-        <div class="col-6">
-            <div class="stat-pill">
-                <div id="stat-wins" class="fs-4 fw-bold text-success">0</div>
-                <div class="small text-secondary">Lần thắng trận</div>
-            </div>
-        </div>
-        <div class="col-12">
-            <div class="stat-pill">
-                <div id="stat-losses" class="fs-4 fw-bold text-danger">0</div>
-                <div class="small text-secondary">Lần thua trận</div>
+<div id="profile-card-skin-wrap" class="mb-3">
+    <div class="mtc-card p-3">
+        <div class="d-flex align-items-center gap-3">
+            <div id="profile-avatar" class="avatar-circle overflow-hidden text-primary bg-primary-subtle">M</div>
+            <div class="flex-grow-1 overflow-hidden">
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <span id="profile-name" class="fw-bold fs-6 text-truncate">Solver</span>
+                    <span id="profile-role-badge" class="badge rounded-pill bg-primary-subtle text-primary">Solver</span>
+                </div>
+                <div id="profile-username" class="small text-secondary">@username</div>
+                <div class="small text-muted">Tham gia: <strong id="profile-joined-at">2026-01-01</strong></div>
             </div>
         </div>
     </div>
@@ -67,6 +29,39 @@
     </h3>
     <p id="profile-bio-view" class="small text-secondary mb-2">Chưa có mô tả.</p>
     <div id="profile-socials-view" class="d-flex flex-wrap gap-2"></div>
+</div>
+
+<div class="row g-2 mb-3">
+    <div class="col-6 col-sm-4">
+        <div class="stat-pill">
+            <div id="stat-points" class="fw-extrabold fs-5 text-primary">0</div>
+            <div class="small text-secondary">Điểm MTC</div>
+        </div>
+    </div>
+    <div class="col-6 col-sm-4">
+        <div class="stat-pill">
+            <div id="stat-solver" class="fw-extrabold fs-5 text-info">--</div>
+            <div class="small text-secondary">Solver KL</div>
+        </div>
+    </div>
+    <div class="col-6 col-sm-4">
+        <div class="stat-pill">
+            <div id="stat-completed" class="fw-extrabold fs-5 text-dark">0</div>
+            <div class="small text-secondary">Đã tham gia</div>
+        </div>
+    </div>
+    <div class="col-6">
+        <div class="stat-pill">
+            <div id="stat-wins" class="fw-extrabold fs-5 text-success">0</div>
+            <div class="small text-secondary">Thắng</div>
+        </div>
+    </div>
+    <div class="col-6">
+        <div class="stat-pill">
+            <div id="stat-losses" class="fw-extrabold fs-5 text-danger">0</div>
+            <div class="small text-secondary">Thua</div>
+        </div>
+    </div>
 </div>
 <script>
     if (typeof renderHome === 'function') renderHome();
